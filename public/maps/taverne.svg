@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" role="img" aria-labelledby="title">
+  <title id="title">Grundriss einer kleinen Taverne</title>
+  <defs>
+    <pattern id="floor" width="100" height="50" patternUnits="userSpaceOnUse">
+      <rect width="100" height="50" fill="#b68e62"/>
+      <path d="M0 0H100M0 49H100M50 0V25M0 25H100M15 25V50" fill="none" stroke="#99734e" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect x="20" y="20" width="960" height="560" rx="8" fill="#624734"/>
+  <rect x="45" y="45" width="910" height="510" fill="url(#floor)"/>
+  <rect x="90" y="65" width="430" height="70" rx="8" fill="#61422f" stroke="#3e2d24" stroke-width="8"/>
+  <text x="305" y="110" text-anchor="middle" fill="#f2dec0" font-family="sans-serif" font-size="24">Tresen</text>
+  <rect x="735" y="45" width="160" height="75" fill="#6d6154" stroke="#4b4037" stroke-width="8"/>
+  <path d="M790 110Q800 65 815 105Q825 75 835 110Z" fill="#e69a45"/>
+  <g fill="#714e35" stroke="#493124" stroke-width="8">
+    <circle cx="240" cy="270" r="65"/><circle cx="500" cy="280" r="65"/><circle cx="760" cy="310" r="65"/>
+    <rect x="350" y="420" width="300" height="65" rx="8"/>
+  </g>
+  <g fill="#493124">
+    <circle cx="240" cy="180" r="18"/><circle cx="240" cy="360" r="18"/>
+    <circle cx="500" cy="190" r="18"/><circle cx="500" cy="370" r="18"/>
+    <circle cx="760" cy="220" r="18"/><circle cx="760" cy="400" r="18"/>
+  </g>
+  <path d="M80 555H185" stroke="#d7bb8e" stroke-width="18"/>
+  <text x="132" y="530" text-anchor="middle" fill="#3e2d24" font-family="sans-serif" font-size="22">Eingang</text>
+</svg>

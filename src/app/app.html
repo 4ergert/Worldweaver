@@ -1,0 +1,14 @@
+<header class="site-header">
+  <a class="brand" routerLink="/karte">Worldweaver</a>
+  <nav aria-label="Ansichten">
+    <a routerLink="/karte" routerLinkActive="active" ariaCurrentWhenActive="page">Weltkarte</a>
+    <a routerLink="/spielleitung" routerLinkActive="active" ariaCurrentWhenActive="page">Spielleitung</a>
+    <a routerLink="/charakter" routerLinkActive="active" ariaCurrentWhenActive="page">Charakter</a>
+  </nav>
+</header>
+<main>
+  <div class="notice">
+    Prototyp-Vorschau: Noch keine Spielräume, Anmeldung oder Synchronisation.
+  </div>
+  <router-outlet />
+</main>

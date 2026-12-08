@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #161a1c; color: #f3eadc; font-family: system-ui, sans-serif; line-height: 1.5; }
+a { color: inherit; }
+.site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem); background: #24292a; border-bottom: 1px solid #49433a; }
+.brand { color: #e9c68a; font-size: 1.3rem; font-weight: 750; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+nav a { padding: .5rem .75rem; border-radius: .4rem; text-decoration: none; }
+nav a.active, nav a:hover { background: #494036; color: #ffe0aa; }
+main { max-width: 70rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
+.notice { padding: .8rem 1rem; border: 1px solid #76623e; border-radius: .5rem; background: #30291e; color: #f8dda6; }
+section { margin-top: 2rem; }
+h1 { margin: .25rem 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; }
+h2 { margin-top: 0; font-size: 1.25rem; }
+.eyebrow { margin: 0; color: #d3b47f; font-size: .85rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.card { margin-top: 1rem; padding: 1.25rem; border: 1px solid #49433a; border-radius: .7rem; background: #24292a; }
+.card p:last-child { margin-bottom: 0; }
+.fields { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+.fields li { padding: .35rem .7rem; border-radius: 2rem; background: #3a3832; }
+.map { margin: 1.5rem 0 0; }
+.map img { display: block; width: 100%; height: auto; border: 2px solid #756044; border-radius: .5rem; }
+figcaption { margin-top: .5rem; color: #c9bba8; font-size: .9rem; }
