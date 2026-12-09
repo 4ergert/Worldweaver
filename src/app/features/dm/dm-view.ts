@@ -13,10 +13,11 @@ import {
   ParticipantConnection,
   ParticipantsService,
 } from '../../core/participants.service';
+import { WorldEditor } from './world-editor/world-editor';
 
 @Component({
   selector: 'app-dm-view',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, WorldEditor],
   templateUrl: './dm-view.html',
   styleUrl: './dm-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

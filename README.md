@@ -15,7 +15,7 @@ Anschließend `http://localhost:4200` im Browser öffnen. Über die Navigation l
 
 ## Stand
 
-Eine Gruppe entspricht einem Spielraum. Der DM kann mehrere benannte Gruppen erstellen und Spieler können mehreren Gruppen beitreten und zwischen ihnen wechseln. In der Echtzeit-Teilnehmerliste kann der DM Spieler sehen und entfernen; entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Über **Konto** sind Registrierung, Anmeldung und Passwort-Wiederherstellung mit E-Mail möglich. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Charakterbearbeitung, gruppenspezifische Welten und Quests, Karten-Synchronisation und KI sind noch nicht implementiert. Die Ansichten bieten derzeit keinen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
+Eine Gruppe entspricht einem Spielraum und besitzt eine eigene Welt. Der DM kann mehrere benannte Gruppen erstellen und Spieler können mehreren Gruppen beitreten und zwischen ihnen wechseln. Der DM bearbeitet den Weltnamen und die Beschreibung; Gruppenmitglieder sehen sie auf der Weltkarte. Die Taverne ist der gemeinsame Startort. In der Echtzeit-Teilnehmerliste kann der DM Spieler sehen und entfernen; entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Über **Konto** sind Registrierung, Anmeldung und Passwort-Wiederherstellung mit E-Mail möglich. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Charakterbearbeitung, Quests, interaktive Karten-Synchronisation und KI sind noch nicht implementiert. Die übrigen Ansichten bieten noch keinen vollständigen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
 
 Der Supabase-Client ist für das Worldweaver-Projekt eingerichtet. Beim Laden prüft die App die Erreichbarkeit der Supabase Auth API. Das bestätigt noch nicht, dass Datenbankzugriffe, Anmeldung oder Realtime eingerichtet sind.
 
@@ -29,7 +29,9 @@ Die Projekt-URL und der Publishable Key stehen in `src/app/core/supabase.config.
 4. Im **SQL Editor** auch den Inhalt von `supabase/migrations/20261209020000_remove_participants.sql` einmalig ausführen. Er ergänzt das Entfernen und die Benachrichtigung der Spieler.
 5. Im **SQL Editor** `supabase/migrations/20261209030000_room_presence.sql` und anschließend `supabase/migrations/20261209040000_allow_players_to_read_presence.sql` einmalig ausführen. Sie erlauben der Spielleitung und aktiven Spielern das Lesen sowie aktiven Spielern das Melden der Anwesenheit über private Realtime-Kanäle.
 6. Im **SQL Editor** `supabase/migrations/20261209050000_multiple_groups.sql` einmalig ausführen. Bestehende Räume bleiben erhalten und erhalten zunächst einen Namen aus „Spielraum“ und ihrem Code.
-7. Die App starten. In der Spielleitung eine Gruppe erstellen und in einem separaten Browserprofil unter Charakter mit dem Code und einem Anzeigenamen beitreten. Tabs im selben Profil teilen sich eine Sitzung. Neue Beitritte erscheinen in der Teilnehmerliste des DMs.
+7. Im **SQL Editor** `supabase/migrations/20261209060000_group_worlds.sql` einmalig ausführen. Die Migration erstellt eine eigene Welt je Gruppe und ergänzt die Taverne als Startort.
+8. Im **SQL Editor** `supabase/migrations/20261209070000_sync_default_world_name.sql` einmalig ausführen. Die Migration synchronisiert den Standard-Weltnamen mit dem Gruppennamen.
+9. Die App starten. In der Spielleitung eine Gruppe erstellen und in einem separaten Browserprofil unter Charakter mit dem Code und einem Anzeigenamen beitreten. Tabs im selben Profil teilen sich eine Sitzung. Neue Beitritte erscheinen in der Teilnehmerliste des DMs.
 
 Für einen Test auf einem Notebook kann der DM im normalen Browserfenster bleiben und der Spieler die App in einem privaten Fenster öffnen. Weitere Spieler benötigen jeweils ein eigenes Browserprofil oder einen anderen Browser; private Fenster desselben Browsers teilen sich üblicherweise ebenfalls eine Sitzung. Die DM-Sitzung nicht durch Löschen der Browserdaten entfernen, da sonst der Zugang zum Raum verloren geht.
 
@@ -38,6 +40,8 @@ Die Liste zeigt den Online-Status beigetretener Spieler, solange deren Charakter
 Anonyme Sitzungen sind an den Browser gebunden. Werden Browserdaten gelöscht oder das Gerät gewechselt, geht der Zugang verloren; insbesondere kann der DM seinen Raum dann nicht wiederherstellen. Vor einem öffentlichen Einsatz müssen anonyme Anmeldungen und Raumbeitritte gegen Missbrauch abgesichert werden, etwa mit CAPTCHA und geeigneten Limits.
 
 Die gewählte Gruppe wird pro Rolle im aktuellen Browser-Tab gemerkt. Die Gruppenmitgliedschaft selbst liegt in Supabase; mit einem verknüpften Konto ist sie auch nach der Anmeldung auf einem anderen Gerät verfügbar. Bei Gast-Sitzungen bleibt der Zugang an das Browserprofil gebunden.
+
+Die Spielleitung bearbeitet Namen und Beschreibung der gewählten Gruppenwelt unter **Spielleitung**. Auf **Weltkarte** wählen DM und Mitglieder eine ihrer Gruppen aus; Änderungen erscheinen dort über Realtime. Bei einer unterbrochenen Echtzeitverbindung kann man erneut verbinden. Die Tavernen-Grafik selbst ist öffentlich und weiterhin eine statische Prototypkarte. Nur der DM darf die Weltdaten bearbeiten; lesender Zugriff ist auf den DM und aktive Gruppenmitglieder begrenzt. Bereits angezeigte Daten können auf einem Gerät nicht nachträglich zuverlässig zurückgerufen werden.
 
 ## Konten einrichten
 

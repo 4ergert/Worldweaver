@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
@@ -6,12 +7,21 @@ import { WorldDisplay } from './features/world-display/world-display';
 import { DmView } from './features/dm/dm-view';
 import { CharacterView } from './features/character/character-view';
 import { GameRoomService } from './core/game-room.service';
+import { AuthService } from './core/auth.service';
 
 describe('Ansichten', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        {
+          provide: AuthService,
+          useValue: {
+            ready: signal(true),
+            user: signal(null),
+            initializationError: signal(''),
+          },
+        },
         {
           provide: GameRoomService,
           useValue: {

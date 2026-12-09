@@ -63,6 +63,12 @@ export class GameRoomService {
 
   rememberRoom(room: GameRoom): void {
     sessionStorage.setItem(`worldweaver-room-${room.role}`, room.code);
+    sessionStorage.setItem('worldweaver-world-room', room.code);
+  }
+
+  selectedWorldRoom(rooms: GameRoom[]): GameRoom | null {
+    const selected = sessionStorage.getItem('worldweaver-world-room');
+    return rooms.find((room) => room.code === selected) ?? rooms[0] ?? null;
   }
 
   async createRoom(name: string): Promise<GameRoom> {

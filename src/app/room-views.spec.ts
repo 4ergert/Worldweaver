@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { GameRoomService } from './core/game-room.service';
+import { WorldService } from './core/world.service';
 import {
   MembershipObserver,
   ParticipantObserver,
@@ -27,11 +28,18 @@ describe('Spielraum-Ansichten', () => {
     watchPresence: vi.fn(),
     trackPresence: vi.fn(),
   };
+  const worlds = { load: vi.fn(), save: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
     rooms.listRooms.mockResolvedValue([]);
     rooms.selectedRoom.mockImplementation((_role: string, values: unknown[]) => values[0] ?? null);
+    worlds.load.mockResolvedValue({
+      roomId: 'c49048c2-c0e0-4b1f-adc0-e9192ac5454f',
+      name: 'Neue Welt',
+      description: '',
+      startLocation: 'Die kleine Taverne',
+    });
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onConnection('connected');
       observer.onParticipants([]);
@@ -62,6 +70,7 @@ describe('Spielraum-Ansichten', () => {
         provideRouter(routes),
         { provide: GameRoomService, useValue: rooms },
         { provide: ParticipantsService, useValue: participants },
+        { provide: WorldService, useValue: worlds },
       ],
     });
   });

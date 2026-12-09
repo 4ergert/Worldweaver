@@ -1,0 +1,35 @@
+<div class="card">
+  <h2>Welt der Gruppe</h2>
+  @if (loading()) {
+    <p role="status">Welt wird geladen …</p>
+  } @else if (loaded()) {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label for="world-name">Weltname</label>
+      <input
+        id="world-name"
+        formControlName="name"
+        maxlength="100"
+        [readOnly]="saving()"
+        required
+      />
+      <label for="world-description">Beschreibung</label>
+      <textarea
+        id="world-description"
+        formControlName="description"
+        maxlength="3000"
+        rows="5"
+        [readOnly]="saving()"
+      ></textarea>
+      <p>Startort: {{ startLocation() }}</p>
+      <button type="submit" [disabled]="saving()">Welt speichern</button>
+    </form>
+  } @else {
+    <button type="button" (click)="load(roomCode())">Erneut versuchen</button>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+</div>

@@ -81,6 +81,8 @@ describe('GameRoomService', () => {
     expect(service.selectedRoom('dm', [first, second])).toEqual(second);
     expect(service.selectedRoom('dm', [first])).toEqual(first);
     expect(service.selectedRoom('dm', [])).toBeNull();
+    expect(service.selectedWorldRoom([first, second])).toEqual(second);
+    expect(service.selectedWorldRoom([first])).toEqual(first);
   });
 
   it('lädt alle Gruppen der angefragten Rolle', async () => {

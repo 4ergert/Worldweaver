@@ -2,16 +2,36 @@
   margin: 1.5rem 0 0;
 }
 
+select {
+  display: block;
+  width: min(100%, 30rem);
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid #a79883;
+  border-radius: 0.4rem;
+  background: #161a1c;
+  color: #f3eadc;
+  font: inherit;
+}
+
+.description {
+  white-space: pre-wrap;
+}
+
+.error {
+  color: #ffd2be;
+}
+
 .map img {
   display: block;
   width: 100%;
   height: auto;
   border: 2px solid #756044;
-  border-radius: .5rem;
+  border-radius: 0.5rem;
 }
 
 figcaption {
-  margin-top: .5rem;
+  margin-top: 0.5rem;
   color: #c9bba8;
-  font-size: .9rem;
+  font-size: 0.9rem;
 }

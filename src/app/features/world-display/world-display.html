@@ -1,9 +1,52 @@
 <section>
   <p class="eyebrow">Tablet · gemeinsame Ansicht</p>
-  <h1>Die kleine Taverne</h1>
+  <h1>{{ world()?.name ?? 'Die kleine Taverne' }}</h1>
+  @if (loading()) {
+    <p role="status">Gruppen werden geladen …</p>
+  } @else if (groups().length) {
+    <label for="world-group">Gruppe auswählen</label>
+    <select id="world-group" #groupSelect (change)="selectGroup(groupSelect.value)">
+      @if (!room()) {
+        <option value="" selected disabled>Gruppe auswählen</option>
+      }
+      @for (group of groups(); track group.code) {
+        <option [value]="group.code" [selected]="group.code === room()?.code">
+          {{ group.name }} · {{ group.role === 'dm' ? 'Spielleitung' : 'Spieler' }}
+        </option>
+      }
+    </select>
+  } @else if (!error()) {
+    <p>Erstelle eine Gruppe oder tritt einer Gruppe bei, um ihre Welt zu sehen.</p>
+  }
+  @if (selectionError()) {
+    <p class="error" role="alert">{{ selectionError() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (room()) {
+      <button type="button" (click)="retryWorld()">Erneut versuchen</button>
+    }
+  } @else if (room() && !world()) {
+    <p role="status">Welt wird geladen …</p>
+  }
+  @if (world(); as currentWorld) {
+    @if (currentWorld.description) {
+      <p class="description">{{ currentWorld.description }}</p>
+    } @else {
+      <p>Für diese Welt wurde noch keine Beschreibung hinterlegt.</p>
+    }
+    @if (worldConnection() === 'disconnected') {
+      <p role="status">Weltänderungen werden nicht automatisch aktualisiert.</p>
+      <button type="button" (click)="retryWorld()">Erneut verbinden</button>
+    }
+    <h2>Startort: {{ currentWorld.startLocation }}</h2>
+  }
   <p>Eine erste Karte für eure Abenteuer. Die Karte ist noch nicht interaktiv.</p>
   <figure class="map">
-    <img src="maps/taverne-2-5d.png" alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür" />
+    <img
+      src="maps/taverne-2-5d.png"
+      alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür"
+    />
     <figcaption>Tavernenkarte · Prototyp</figcaption>
   </figure>
 </section>
