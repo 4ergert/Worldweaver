@@ -12,7 +12,13 @@ describe('Ansichten', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: GameRoomService, useValue: { restoreRoom: vi.fn().mockResolvedValue(null) } },
+        {
+          provide: GameRoomService,
+          useValue: {
+            listRooms: vi.fn().mockResolvedValue([]),
+            selectedRoom: vi.fn().mockReturnValue(null),
+          },
+        },
       ],
     });
   });

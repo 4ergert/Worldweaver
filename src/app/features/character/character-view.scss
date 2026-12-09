@@ -1,34 +1,35 @@
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: 0.5rem;
   padding: 0;
   list-style: none;
 }
 
 .fields li {
-  padding: .35rem .7rem;
+  padding: 0.35rem 0.7rem;
   border-radius: 2rem;
   background: #3a3832;
 }
 
 form {
   display: grid;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
-input {
+input,
+select {
   width: 100%;
-  padding: .6rem;
+  padding: 0.6rem;
   border: 1px solid #a79883;
-  border-radius: .4rem;
+  border-radius: 0.4rem;
   background: #161a1c;
   color: #f3eadc;
   font: inherit;
 }
 
 form button {
-  margin-top: .5rem;
+  margin-top: 0.5rem;
   justify-self: start;
 }
 

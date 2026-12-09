@@ -14,7 +14,9 @@ import { CharacterView } from './features/character/character-view';
 
 describe('Spielraum-Ansichten', () => {
   const rooms = {
-    restoreRoom: vi.fn(),
+    listRooms: vi.fn(),
+    selectedRoom: vi.fn(),
+    rememberRoom: vi.fn(),
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
   };
@@ -28,7 +30,8 @@ describe('Spielraum-Ansichten', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    rooms.restoreRoom.mockResolvedValue(null);
+    rooms.listRooms.mockResolvedValue([]);
+    rooms.selectedRoom.mockImplementation((_role: string, values: unknown[]) => values[0] ?? null);
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onConnection('connected');
       observer.onParticipants([]);
@@ -64,13 +67,19 @@ describe('Spielraum-Ansichten', () => {
   });
 
   it('zeigt den Code nach der Raumerstellung an', async () => {
-    rooms.createRoom.mockResolvedValue({ code: 'A1B2C3D4E5', role: 'dm' });
+    rooms.createRoom.mockResolvedValue({ code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/spielleitung', DmView);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    harness.routeNativeElement?.querySelector('button')?.click();
+    const name = harness.routeNativeElement?.querySelector<HTMLInputElement>('#group-name');
+    if (!name) throw new Error('Gruppenname fehlt');
+    name.value = 'Helden';
+    name.dispatchEvent(new Event('input'));
+    harness.routeNativeElement
+      ?.querySelector('form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -82,7 +91,7 @@ describe('Spielraum-Ansichten', () => {
   it('aktualisiert die Teilnehmerliste und beendet das Abo beim Verlassen', async () => {
     let observer: ParticipantObserver | undefined;
     const stop = vi.fn();
-    rooms.restoreRoom.mockResolvedValue({ code: 'A1B2C3D4E5', role: 'dm' });
+    rooms.listRooms.mockResolvedValue([{ code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' }]);
     participants.watch.mockImplementation(async (_code: string, value: ParticipantObserver) => {
       observer = value;
       return stop;
@@ -106,7 +115,7 @@ describe('Spielraum-Ansichten', () => {
 
   it('zeigt Online, Offline und unbekannten Status in der Teilnehmerliste', async () => {
     let presence: PresenceObserver | undefined;
-    rooms.restoreRoom.mockResolvedValue({ code: 'A1B2C3D4E5', role: 'dm' });
+    rooms.listRooms.mockResolvedValue([{ code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' }]);
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onParticipants([
         { id: 'player-1', name: 'Ada' },
@@ -137,7 +146,7 @@ describe('Spielraum-Ansichten', () => {
   });
 
   it('entfernt Spieler erst nach Bestätigung und lädt die Liste erneut', async () => {
-    rooms.restoreRoom.mockResolvedValue({ code: 'A1B2C3D4E5', role: 'dm' });
+    rooms.listRooms.mockResolvedValue([{ code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' }]);
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onConnection('connected');
       observer.onParticipants([{ id: 'player-1', name: 'Ada' }]);
@@ -166,11 +175,14 @@ describe('Spielraum-Ansichten', () => {
   it('zeigt entfernten Spielern den Beitritt erneut an', async () => {
     let observer: MembershipObserver | undefined;
     const stop = vi.fn();
-    rooms.restoreRoom.mockResolvedValue({
-      code: 'A1B2C3D4E5',
-      role: 'player',
-      displayName: 'Ada',
-    });
+    rooms.listRooms.mockResolvedValue([
+      {
+        code: 'A1B2C3D4E5',
+        role: 'player',
+        name: 'Helden',
+        displayName: 'Ada',
+      },
+    ]);
 
     participants.watchMembership.mockImplementation(
       async (_code: string, value: MembershipObserver) => {
@@ -193,11 +205,14 @@ describe('Spielraum-Ansichten', () => {
   it('meldet nur aktive Spieler online und stoppt die Meldung bei Entfernung', async () => {
     let membership: MembershipObserver | undefined;
     const stopPresence = vi.fn();
-    rooms.restoreRoom.mockResolvedValue({
-      code: 'A1B2C3D4E5',
-      role: 'player',
-      displayName: 'Ada',
-    });
+    rooms.listRooms.mockResolvedValue([
+      {
+        code: 'A1B2C3D4E5',
+        role: 'player',
+        name: 'Helden',
+        displayName: 'Ada',
+      },
+    ]);
     participants.watchMembership.mockImplementation(
       async (_code: string, observer: MembershipObserver) => {
         membership = observer;
@@ -218,7 +233,12 @@ describe('Spielraum-Ansichten', () => {
   });
 
   it('lässt einen Spieler mit Code und Namen beitreten', async () => {
-    rooms.joinRoom.mockResolvedValue({ code: 'A1B2C3D4E5', role: 'player', displayName: 'Ada' });
+    rooms.joinRoom.mockResolvedValue({
+      code: 'A1B2C3D4E5',
+      role: 'player',
+      name: 'Helden',
+      displayName: 'Ada',
+    });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/charakter', CharacterView);
     await harness.fixture.whenStable();
@@ -272,5 +292,67 @@ describe('Spielraum-Ansichten', () => {
     } finally {
       log.mockRestore();
     }
+  });
+
+  it('wechselt die DM-Gruppe und ignoriert alte Teilnehmermeldungen', async () => {
+    rooms.listRooms.mockResolvedValue([
+      { code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' },
+      { code: 'F1E2D3C4B5', role: 'dm', name: 'Magier' },
+    ]);
+    const observers: ParticipantObserver[] = [];
+    const stop = vi.fn();
+    participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
+      observers.push(observer);
+      observer.onParticipants([]);
+      return stop;
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/spielleitung', DmView);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const select = harness.routeNativeElement?.querySelector<HTMLSelectElement>('#dm-group');
+    if (!select) throw new Error('Gruppenauswahl fehlt');
+    select.value = 'F1E2D3C4B5';
+    select.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    observers[0].onParticipants([{ id: 'old', name: 'Alter Spieler' }]);
+    observers[1].onParticipants([{ id: 'new', name: 'Neuer Spieler' }]);
+    harness.detectChanges();
+    expect(stop).toHaveBeenCalledOnce();
+    expect(participants.watch).toHaveBeenLastCalledWith('F1E2D3C4B5', expect.anything());
+    expect(harness.routeNativeElement?.textContent).toContain('Neuer Spieler');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Alter Spieler');
+  });
+
+  it('wechselt die Spielergruppe und beendet die bisherige Anwesenheit', async () => {
+    rooms.listRooms.mockResolvedValue([
+      { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' },
+      { code: 'F1E2D3C4B5', role: 'player', name: 'Magier', displayName: 'Ada' },
+    ]);
+    const stopMembership = vi.fn();
+    const stopPresence = vi.fn();
+    participants.watchMembership.mockImplementation(
+      async (_code: string, observer: MembershipObserver) => {
+        observer.onConnection('connected');
+        observer.onActive();
+        return stopMembership;
+      },
+    );
+    participants.trackPresence.mockResolvedValue(stopPresence);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/charakter', CharacterView);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const select = harness.routeNativeElement?.querySelector<HTMLSelectElement>('#player-group');
+    if (!select) throw new Error('Gruppenauswahl fehlt');
+    select.value = 'F1E2D3C4B5';
+    select.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(stopMembership).toHaveBeenCalledOnce();
+    expect(stopPresence).toHaveBeenCalledOnce();
+    expect(participants.watchMembership).toHaveBeenLastCalledWith('F1E2D3C4B5', expect.anything());
+    expect(participants.trackPresence).toHaveBeenLastCalledWith('F1E2D3C4B5', expect.anything());
+    expect(harness.routeNativeElement?.textContent).toContain('Magier');
   });
 });

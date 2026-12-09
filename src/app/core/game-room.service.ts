@@ -3,17 +3,27 @@ import { SupabaseService } from './supabase.service';
 
 export type RoomRole = 'dm' | 'player';
 export type GameRoom =
-  | { code: string; role: 'dm' }
-  | { code: string; role: 'player'; displayName: string };
+  | { code: string; role: 'dm'; name: string }
+  | { code: string; role: 'player'; name: string; displayName: string };
 
 function parseRoom(value: unknown): GameRoom {
-  if (typeof value !== 'object' || value === null || !('code' in value) ||
-      typeof value.code !== 'string' || !/^[0-9A-F]{10}$/.test(value.code) || !('role' in value)) {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('code' in value) ||
+    typeof value.code !== 'string' ||
+    !/^[0-9A-F]{10}$/.test(value.code) ||
+    !('role' in value) ||
+    !('name' in value) ||
+    typeof value.name !== 'string' ||
+    !value.name.trim() ||
+    [...value.name].length > 60
+  ) {
     throw new Error('Ungültige Raumdaten vom Server.');
   }
-  if (value.role === 'dm') return { code: value.code, role: 'dm' };
+  if (value.role === 'dm') return { code: value.code, role: 'dm', name: value.name };
   if (value.role === 'player' && 'displayName' in value && typeof value.displayName === 'string') {
-    return { code: value.code, role: 'player', displayName: value.displayName };
+    return { code: value.code, role: 'player', name: value.name, displayName: value.displayName };
   }
   throw new Error('Ungültige Raumdaten vom Server.');
 }
@@ -32,21 +42,34 @@ export class GameRoomService {
     if (!result.data.session) throw new Error('Keine Sitzung erhalten.');
   }
 
-  async restoreRoom(role: RoomRole): Promise<GameRoom | null> {
+  async listRooms(role: RoomRole): Promise<GameRoom[]> {
     const { data: sessionData, error: sessionError } = await this.client.auth.getSession();
     if (sessionError) throw sessionError;
-    if (!sessionData.session) return null;
-    const { data, error } = await this.client.rpc('get_my_game_room', { requested_role: role });
+    if (!sessionData.session) return [];
+    const { data, error } = await this.client.rpc('list_my_game_rooms', { requested_role: role });
     if (error) throw error;
-    if (data === null) return null;
-    const room = parseRoom(data);
-    if (room.role !== role) throw new Error('Unerwartete Raumrolle vom Server.');
-    return room;
+    if (!Array.isArray(data)) throw new Error('Ungültige Gruppenliste vom Server.');
+    return data.map((value: unknown) => {
+      const room = parseRoom(value);
+      if (room.role !== role) throw new Error('Unerwartete Raumrolle vom Server.');
+      return room;
+    });
   }
 
-  async createRoom(): Promise<GameRoom> {
+  selectedRoom(role: RoomRole, rooms: GameRoom[]): GameRoom | null {
+    const selected = sessionStorage.getItem(`worldweaver-room-${role}`);
+    return rooms.find((room) => room.code === selected) ?? rooms[0] ?? null;
+  }
+
+  rememberRoom(room: GameRoom): void {
+    sessionStorage.setItem(`worldweaver-room-${room.role}`, room.code);
+  }
+
+  async createRoom(name: string): Promise<GameRoom> {
     await this.ensureSession();
-    const { data, error } = await this.client.rpc('create_game_room');
+    const { data, error } = await this.client.rpc('create_named_game_room', {
+      group_name: name.trim(),
+    });
     if (error) throw error;
     const room = parseRoom(data);
     if (room.role !== 'dm') throw new Error('Unerwartete Raumrolle vom Server.');

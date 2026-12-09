@@ -2,13 +2,31 @@
   <p class="eyebrow">Handy · Spieler</p>
   <h1>Dein Charakter</h1>
   <div class="card">
-    <h2>Spielraum</h2>
+    <h2>Deine Gruppen</h2>
+    @if (!busy() && groups().length) {
+      <label for="player-group">Gruppe auswählen</label>
+      <select id="player-group" #groupSelect (change)="selectGroup(groupSelect.value)">
+        @if (!room()) {
+          <option value="" disabled selected>Gruppe auswählen</option>
+        }
+        @for (group of groups(); track group.code) {
+          <option [value]="group.code" [selected]="group.code === room()?.code">
+            {{ group.name }} ({{ group.code }})
+          </option>
+        }
+      </select>
+    }
+    @if (selectionError()) {
+      <p class="error" role="alert">{{ selectionError() }}</p>
+    }
     @if (busy()) {
       <p role="status">Spielraum wird geladen …</p>
     } @else if (room(); as currentRoom) {
       @if (currentRoom.role === 'player') {
         <p>
-          Du bist als {{ currentRoom.displayName }} dem Raum {{ currentRoom.code }} beigetreten.
+          Du bist als {{ currentRoom.displayName }} der Gruppe {{ currentRoom.name }} ({{
+            currentRoom.code
+          }}) beigetreten.
         </p>
         @if (membershipError()) {
           <p class="error" role="alert">{{ membershipError() }}</p>
@@ -36,7 +54,8 @@
           </button>
         }
       }
-    } @else if (!restoreFailed()) {
+    }
+    @if (!busy() && !restoreFailed() && (joining() || !room())) {
       <form [formGroup]="form" (ngSubmit)="joinRoom()">
         <label for="room-code">Raumcode</label>
         <input
@@ -50,6 +69,11 @@
         <input id="player-name" formControlName="name" maxlength="40" autocomplete="nickname" />
         <button type="submit">Raum beitreten</button>
       </form>
+      @if (room()) {
+        <button type="button" (click)="joining.set(false)">Abbrechen</button>
+      }
+    } @else if (!busy() && room() && !restoreFailed()) {
+      <button type="button" (click)="joining.set(true)">Weiterer Gruppe beitreten</button>
     }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>

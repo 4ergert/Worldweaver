@@ -27,6 +27,9 @@ export class CharacterView implements OnInit, OnDestroy {
   private presencePending = false;
   private destroyed = false;
   protected readonly room = signal<GameRoom | null>(null);
+  protected readonly groups = signal<GameRoom[]>([]);
+  protected readonly joining = signal(false);
+  protected readonly selectionError = signal('');
   protected readonly busy = signal(true);
   protected readonly error = signal('');
   protected readonly restoreFailed = signal(false);
@@ -47,10 +50,12 @@ export class CharacterView implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      const room = await this.rooms.restoreRoom('player');
+      const groups = await this.rooms.listRooms('player');
       if (this.destroyed) return;
-      this.room.set(room);
-      if (room) void this.watchMembership(room.code);
+      this.groups.set(groups);
+      const room = this.rooms.selectedRoom('player', groups);
+      if (room) this.openRoom(room);
+      else this.joining.set(true);
     } catch (error) {
       console.error('Spielraum konnte nicht geladen werden:', error);
       this.restoreFailed.set(true);
@@ -73,8 +78,9 @@ export class CharacterView implements OnInit, OnDestroy {
         this.form.controls.name.value,
       );
       if (this.destroyed) return;
-      this.room.set(room);
-      void this.watchMembership(room.code);
+      this.groups.update((groups) => [room, ...groups.filter((group) => group.code !== room.code)]);
+      this.openRoom(room);
+      this.joining.set(false);
     } catch (error) {
       console.error('Beitritt fehlgeschlagen:', error);
       if (
@@ -96,6 +102,28 @@ export class CharacterView implements OnInit, OnDestroy {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected selectGroup(code: string): void {
+    const room = this.groups().find((group) => group.code === code);
+    if (!room || room.code === this.room()?.code) return;
+    this.error.set('');
+    this.joining.set(false);
+    this.openRoom(room);
+  }
+
+  private openRoom(room: GameRoom): void {
+    this.room.set(room);
+    this.selectionError.set('');
+    try {
+      this.rooms.rememberRoom(room);
+    } catch (error) {
+      console.error('Gruppenauswahl konnte nicht gespeichert werden:', error);
+      this.selectionError.set(
+        'Die Gruppenauswahl konnte für diese Sitzung nicht gespeichert werden.',
+      );
+    }
+    void this.watchMembership(room.code);
   }
 
   protected async watchMembership(code: string): Promise<void> {
@@ -126,6 +154,8 @@ export class CharacterView implements OnInit, OnDestroy {
           this.stopWatching = undefined;
           this.stopPresence();
           this.room.set(null);
+          this.groups.update((groups) => groups.filter((group) => group.code !== code));
+          this.joining.set(true);
           this.error.set(
             'Du wurdest aus dem Spielraum entfernt. Du kannst mit dem Raumcode erneut beitreten.',
           );

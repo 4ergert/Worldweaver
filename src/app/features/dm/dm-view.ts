@@ -6,6 +6,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameRoom, GameRoomService } from '../../core/game-room.service';
 import {
   Participant,
@@ -15,6 +16,7 @@ import {
 
 @Component({
   selector: 'app-dm-view',
+  imports: [ReactiveFormsModule],
   templateUrl: './dm-view.html',
   styleUrl: './dm-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,13 @@ export class DmView implements OnInit, OnDestroy {
   private watchVersion = 0;
   private presenceVersion = 0;
   protected readonly room = signal<GameRoom | null>(null);
+  protected readonly groups = signal<GameRoom[]>([]);
+  protected readonly creating = signal(false);
+  protected readonly groupName = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(60)],
+  });
+  protected readonly selectionError = signal('');
   protected readonly busy = signal(true);
   protected readonly error = signal('');
   protected readonly restoreFailed = signal(false);
@@ -42,13 +51,12 @@ export class DmView implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      const room = await this.rooms.restoreRoom('dm');
+      const groups = await this.rooms.listRooms('dm');
       if (this.destroyed) return;
-      this.room.set(room);
-      if (room) {
-        void this.watchParticipants(room.code);
-        void this.watchPresence(room.code);
-      }
+      this.groups.set(groups);
+      const room = this.rooms.selectedRoom('dm', groups);
+      if (room) this.openRoom(room);
+      else this.creating.set(true);
     } catch (error) {
       console.error('Spielraum konnte nicht geladen werden:', error);
       this.restoreFailed.set(true);
@@ -59,14 +67,20 @@ export class DmView implements OnInit, OnDestroy {
   }
 
   protected async createRoom(): Promise<void> {
+    if (this.removing()) return;
+    if (this.groupName.invalid || !this.groupName.value.trim()) {
+      this.error.set('Bitte gib einen Gruppennamen mit höchstens 60 Zeichen ein.');
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
-      const room = await this.rooms.createRoom();
+      const room = await this.rooms.createRoom(this.groupName.value);
       if (this.destroyed) return;
-      this.room.set(room);
-      void this.watchParticipants(room.code);
-      void this.watchPresence(room.code);
+      this.groups.update((groups) => [room, ...groups]);
+      this.openRoom(room);
+      this.groupName.reset();
+      this.creating.set(false);
     } catch (error) {
       console.error('Spielraum konnte nicht erstellt werden:', error);
       this.error.set(
@@ -75,6 +89,31 @@ export class DmView implements OnInit, OnDestroy {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected selectGroup(code: string): void {
+    const room = this.groups().find((group) => group.code === code);
+    if (!room || room.code === this.room()?.code) return;
+    this.error.set('');
+    this.creating.set(false);
+    this.openRoom(room);
+  }
+
+  private openRoom(room: GameRoom): void {
+    this.room.set(room);
+    this.selectedParticipant.set(null);
+    this.removalError.set('');
+    this.selectionError.set('');
+    try {
+      this.rooms.rememberRoom(room);
+    } catch (error) {
+      console.error('Gruppenauswahl konnte nicht gespeichert werden:', error);
+      this.selectionError.set(
+        'Die Gruppenauswahl konnte für diese Sitzung nicht gespeichert werden.',
+      );
+    }
+    void this.watchParticipants(room.code);
+    void this.watchPresence(room.code);
   }
 
   protected async watchPresence(code: string): Promise<void> {
