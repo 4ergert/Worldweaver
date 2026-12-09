@@ -1,0 +1,33 @@
+<section>
+  <p class="eyebrow">Handy · Spieler</p>
+  <h1>Dein Charakter</h1>
+  <div class="card">
+    <h2>Spielraum</h2>
+    @if (busy()) {
+      <p role="status">Spielraum wird geladen …</p>
+    } @else if (room(); as currentRoom) {
+      @if (currentRoom.role === 'player') {
+        <p>Du bist als {{ currentRoom.displayName }} dem Raum {{ currentRoom.code }} beigetreten.</p>
+      }
+    } @else if (!restoreFailed()) {
+      <form [formGroup]="form" (ngSubmit)="joinRoom()">
+        <label for="room-code">Raumcode</label>
+        <input id="room-code" formControlName="code" maxlength="10" autocomplete="off" spellcheck="false">
+        <label for="player-name">Anzeigename</label>
+        <input id="player-name" formControlName="name" maxlength="40" autocomplete="nickname">
+        <button type="submit">Raum beitreten</button>
+      </form>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </div>
+  <div class="card">
+    <h2>Charakterbogen</h2>
+    <p>Hier kannst du später deinen Charakter erstellen und bearbeiten.</p>
+    <ul class="fields">
+      <li>Name</li><li>Klasse</li><li>Volk</li><li>Stufe</li>
+      <li>Lebenspunkte</li><li>Notizen</li><li>Inventar</li>
+    </ul>
+  </div>
+</section>

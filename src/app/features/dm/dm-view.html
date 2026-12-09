@@ -1,0 +1,53 @@
+<section>
+  <p class="eyebrow">Handy · DM</p>
+  <h1>Spielleitung</h1>
+  <div class="card">
+    <h2>Dein Spielraum</h2>
+    @if (busy()) {
+      <p role="status">Spielraum wird geladen …</p>
+    } @else if (room(); as currentRoom) {
+      <p>Teile diesen Code mit deinen Mitspielern:</p>
+      <p class="room-code">{{ currentRoom.code }}</p>
+      <h3>Mitspieler</h3>
+      <p role="status">
+        @switch (participantConnection()) {
+          @case ('connecting') { Echtzeit-Verbindung wird aufgebaut … }
+          @case ('connected') { Echtzeit-Verbindung aktiv. }
+          @case ('disconnected') { Echtzeit-Verbindung unterbrochen; die Liste kann veraltet sein. }
+        }
+      </p>
+      @if (participantConnection() === 'disconnected' && !participantError()) {
+        <button type="button" (click)="watchParticipants(currentRoom.code)">Erneut verbinden</button>
+      }
+      @if (participantError()) {
+        <p class="error" role="alert">{{ participantError() }}</p>
+        <button type="button" (click)="watchParticipants(currentRoom.code)">Erneut versuchen</button>
+      } @else if (participants(); as players) {
+        @if (players.length === 0) {
+          <p>Noch keine Mitspieler beigetreten.</p>
+        } @else {
+          <ul>
+            @for (player of players; track player.id) {
+              <li>{{ player.name }}</li>
+            }
+          </ul>
+        }
+      } @else {
+        <p>Teilnehmerliste wird geladen …</p>
+      }
+    } @else if (!error()) {
+      <p>Erstelle einen Raum für deine Gruppe.</p>
+      <button type="button" (click)="createRoom()">Spielraum erstellen</button>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+      @if (!room() && !restoreFailed()) {
+        <button type="button" (click)="createRoom()" [disabled]="busy()">Spielraum erstellen</button>
+      }
+    }
+  </div>
+  <div class="card">
+    <h2>KI-Co-Spielleitung</h2>
+    <p>Später kannst du Vorschläge prüfen und entscheiden, was Teil deiner Welt wird.</p>
+  </div>
+</section>

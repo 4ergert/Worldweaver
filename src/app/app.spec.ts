@@ -5,10 +5,16 @@ import { routes } from './app.routes';
 import { WorldDisplay } from './features/world-display/world-display';
 import { DmView } from './features/dm/dm-view';
 import { CharacterView } from './features/character/character-view';
+import { GameRoomService } from './core/game-room.service';
 
 describe('Ansichten', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: GameRoomService, useValue: { restoreRoom: vi.fn().mockResolvedValue(null) } },
+      ],
+    });
   });
 
   it('öffnet die Taverne als Startansicht', async () => {
