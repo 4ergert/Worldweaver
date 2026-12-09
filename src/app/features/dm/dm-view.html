@@ -9,28 +9,88 @@
       <p>Teile diesen Code mit deinen Mitspielern:</p>
       <p class="room-code">{{ currentRoom.code }}</p>
       <h3>Mitspieler</h3>
+      @if (presenceConnection() === 'disconnected') {
+        <p role="status">Der Online-Status ist nicht verfügbar.</p>
+        <button type="button" (click)="watchPresence(currentRoom.code)">
+          Online-Status erneut verbinden
+        </button>
+      }
       <p role="status">
         @switch (participantConnection()) {
-          @case ('connecting') { Echtzeit-Verbindung wird aufgebaut … }
-          @case ('connected') { Echtzeit-Verbindung aktiv. }
-          @case ('disconnected') { Echtzeit-Verbindung unterbrochen; die Liste kann veraltet sein. }
+          @case ('connecting') {
+            Echtzeit-Verbindung wird aufgebaut …
+          }
+          @case ('connected') {
+            Echtzeit-Verbindung aktiv.
+          }
+          @case ('disconnected') {
+            Echtzeit-Verbindung unterbrochen; die Liste kann veraltet sein.
+          }
         }
       </p>
       @if (participantConnection() === 'disconnected' && !participantError()) {
-        <button type="button" (click)="watchParticipants(currentRoom.code)">Erneut verbinden</button>
+        <button type="button" (click)="watchParticipants(currentRoom.code)">
+          Erneut verbinden
+        </button>
       }
       @if (participantError()) {
         <p class="error" role="alert">{{ participantError() }}</p>
-        <button type="button" (click)="watchParticipants(currentRoom.code)">Erneut versuchen</button>
+        <button type="button" (click)="watchParticipants(currentRoom.code)">
+          Erneut versuchen
+        </button>
       } @else if (participants(); as players) {
         @if (players.length === 0) {
           <p>Noch keine Mitspieler beigetreten.</p>
         } @else {
           <ul>
             @for (player of players; track player.id) {
-              <li>{{ player.name }}</li>
+              <li>
+                <span>{{ player.name }}</span>
+                @if (presenceConnection() === 'connected') {
+                  @if (onlinePlayers().includes(player.id)) {
+                    <span class="player-status online"
+                      ><span aria-hidden="true">●</span> Online</span
+                    >
+                  } @else {
+                    <span class="player-status offline"
+                      ><span aria-hidden="true">●</span> Offline</span
+                    >
+                  }
+                } @else {
+                  <span class="player-status unknown"
+                    ><span aria-hidden="true">●</span> Status unbekannt</span
+                  >
+                }
+                @if (selectedParticipant()?.id === player.id) {
+                  <p>{{ player.name }} aus dem Spielraum entfernen?</p>
+                  <div class="remove-actions">
+                    <button
+                      type="button"
+                      (click)="removeParticipant(currentRoom.code, player)"
+                      [disabled]="removing()"
+                    >
+                      Ja, entfernen
+                    </button>
+                    <button type="button" (click)="selectParticipant(null)" [disabled]="removing()">
+                      Abbrechen
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="selectParticipant(player)"
+                    [disabled]="removing()"
+                    [attr.aria-label]="player.name + ' entfernen'"
+                  >
+                    Entfernen
+                  </button>
+                }
+              </li>
             }
           </ul>
+          @if (removalError()) {
+            <p class="error" role="alert">{{ removalError() }}</p>
+          }
         }
       } @else {
         <p>Teilnehmerliste wird geladen …</p>
@@ -42,7 +102,9 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
       @if (!room() && !restoreFailed()) {
-        <button type="button" (click)="createRoom()" [disabled]="busy()">Spielraum erstellen</button>
+        <button type="button" (click)="createRoom()" [disabled]="busy()">
+          Spielraum erstellen
+        </button>
       }
     }
   </div>

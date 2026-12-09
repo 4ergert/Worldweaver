@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameRoom, GameRoomService } from '../../core/game-room.service';
+import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
 
 @Component({
   selector: 'app-character-view',
@@ -9,20 +17,40 @@ import { GameRoom, GameRoomService } from '../../core/game-room.service';
   styleUrl: './character-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CharacterView implements OnInit {
+export class CharacterView implements OnInit, OnDestroy {
   private readonly rooms = inject(GameRoomService);
+  private readonly participantsService = inject(ParticipantsService);
+  private stopWatching?: () => void;
+  private stopPresenceWatching?: () => void;
+  private watchVersion = 0;
+  private presenceVersion = 0;
+  private presencePending = false;
+  private destroyed = false;
   protected readonly room = signal<GameRoom | null>(null);
   protected readonly busy = signal(true);
   protected readonly error = signal('');
   protected readonly restoreFailed = signal(false);
+  protected readonly membershipConnection = signal<ParticipantConnection>('connecting');
+  protected readonly membershipError = signal('');
+  protected readonly presenceConnection = signal<ParticipantConnection>('connecting');
+  protected readonly presenceError = signal('');
   protected readonly form = new FormGroup({
-    code: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9a-fA-F]{10}$/)] }),
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(40)] }),
+    code: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^[0-9a-fA-F]{10}$/)],
+    }),
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(40)],
+    }),
   });
 
   async ngOnInit(): Promise<void> {
     try {
-      this.room.set(await this.rooms.restoreRoom('player'));
+      const room = await this.rooms.restoreRoom('player');
+      if (this.destroyed) return;
+      this.room.set(room);
+      if (room) void this.watchMembership(room.code);
     } catch (error) {
       console.error('Spielraum konnte nicht geladen werden:', error);
       this.restoreFailed.set(true);
@@ -40,12 +68,135 @@ export class CharacterView implements OnInit {
     this.busy.set(true);
     this.error.set('');
     try {
-      this.room.set(await this.rooms.joinRoom(this.form.controls.code.value, this.form.controls.name.value));
+      const room = await this.rooms.joinRoom(
+        this.form.controls.code.value,
+        this.form.controls.name.value,
+      );
+      if (this.destroyed) return;
+      this.room.set(room);
+      void this.watchMembership(room.code);
     } catch (error) {
       console.error('Beitritt fehlgeschlagen:', error);
-      this.error.set('Der Beitritt ist fehlgeschlagen. Bitte prüfe den Raumcode und die Verbindung.');
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P0001' &&
+        'message' in error &&
+        error.message === 'The DM cannot join their own room as a player'
+      ) {
+        this.error.set(
+          'Diese Browsersitzung gehört zur Spielleitung. Öffne die Spieleransicht in einem privaten Fenster oder einem anderen Browserprofil.',
+        );
+      } else {
+        this.error.set(
+          'Der Beitritt ist fehlgeschlagen. Bitte prüfe den Raumcode und die Verbindung.',
+        );
+      }
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected async watchMembership(code: string): Promise<void> {
+    const version = ++this.watchVersion;
+    this.stopWatching?.();
+    this.stopWatching = undefined;
+    this.stopPresence();
+    this.membershipConnection.set('connecting');
+    this.membershipError.set('');
+    this.presenceError.set('');
+    let active = false;
+    let connected = false;
+    const startIfReady = () => {
+      if (active && connected && !this.presenceError()) void this.startPresence(code);
+    };
+    try {
+      const stop = await this.participantsService.watchMembership(code, {
+        onActive: () => {
+          if (this.destroyed || version !== this.watchVersion) return;
+          active = true;
+          this.membershipError.set('');
+          startIfReady();
+        },
+        onRemoved: () => {
+          if (this.destroyed || version !== this.watchVersion) return;
+          this.watchVersion++;
+          this.stopWatching?.();
+          this.stopWatching = undefined;
+          this.stopPresence();
+          this.room.set(null);
+          this.error.set(
+            'Du wurdest aus dem Spielraum entfernt. Du kannst mit dem Raumcode erneut beitreten.',
+          );
+        },
+        onConnection: (status) => {
+          if (this.destroyed || version !== this.watchVersion) return;
+          this.membershipConnection.set(status);
+          connected = status === 'connected';
+          if (connected) startIfReady();
+          else this.stopPresence();
+        },
+        onError: (error) => {
+          if (this.destroyed || version !== this.watchVersion) return;
+          active = false;
+          this.stopPresence();
+          console.error('Mitgliedschaft konnte nicht geprüft werden:', error);
+          this.membershipError.set('Deine Mitgliedschaft konnte nicht überprüft werden.');
+        },
+      });
+      if (this.destroyed || version !== this.watchVersion) stop();
+      else this.stopWatching = stop;
+    } catch (error) {
+      if (this.destroyed || version !== this.watchVersion) return;
+      console.error('Mitgliedschaft konnte nicht verbunden werden:', error);
+      this.membershipConnection.set('disconnected');
+      this.membershipError.set('Deine Mitgliedschaft konnte nicht überprüft werden.');
+    }
+  }
+
+  private stopPresence(): void {
+    this.presenceVersion++;
+    this.presencePending = false;
+    this.stopPresenceWatching?.();
+    this.stopPresenceWatching = undefined;
+    this.presenceConnection.set('connecting');
+  }
+
+  private async startPresence(code: string): Promise<void> {
+    if (this.presencePending || this.stopPresenceWatching) return;
+    const version = ++this.presenceVersion;
+    this.presencePending = true;
+    try {
+      const stop = await this.participantsService.trackPresence(code, {
+        onConnection: (status) => {
+          if (!this.destroyed && version === this.presenceVersion)
+            this.presenceConnection.set(status);
+        },
+        onError: (error) => {
+          if (this.destroyed || version !== this.presenceVersion) return;
+          console.error('Online-Status konnte nicht gemeldet werden:', error);
+          this.presenceError.set('Dein Online-Status konnte nicht gemeldet werden.');
+          this.stopPresence();
+        },
+      });
+      if (this.destroyed || version !== this.presenceVersion) stop();
+      else {
+        this.presencePending = false;
+        this.stopPresenceWatching = stop;
+      }
+    } catch (error) {
+      if (this.destroyed || version !== this.presenceVersion) return;
+      console.error('Online-Status konnte nicht verbunden werden:', error);
+      this.presencePending = false;
+      this.presenceError.set('Dein Online-Status konnte nicht gemeldet werden.');
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.watchVersion++;
+    this.stopWatching?.();
+    this.stopPresence();
   }
 }

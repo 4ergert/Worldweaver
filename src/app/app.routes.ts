@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { WorldDisplay } from './features/world-display/world-display';
-import { CharacterView } from './features/character/character-view';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'karte' },
@@ -10,6 +9,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dm/dm-view').then((m) => m.DmView),
     title: 'Spielleitung | Worldweaver',
   },
-  { path: 'charakter', component: CharacterView, title: 'Charakter | Worldweaver' },
+  {
+    path: 'charakter',
+    loadComponent: () => import('./features/character/character-view').then((m) => m.CharacterView),
+    title: 'Charakter | Worldweaver',
+  },
   { path: '**', redirectTo: 'karte' },
 ];

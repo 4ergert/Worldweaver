@@ -23,8 +23,10 @@ export class DmView implements OnInit, OnDestroy {
   private readonly rooms = inject(GameRoomService);
   private readonly participantsService = inject(ParticipantsService);
   private stopWatching?: () => void;
+  private stopPresence?: () => void;
   private destroyed = false;
   private watchVersion = 0;
+  private presenceVersion = 0;
   protected readonly room = signal<GameRoom | null>(null);
   protected readonly busy = signal(true);
   protected readonly error = signal('');
@@ -32,13 +34,21 @@ export class DmView implements OnInit, OnDestroy {
   protected readonly participants = signal<Participant[] | null>(null);
   protected readonly participantConnection = signal<ParticipantConnection>('connecting');
   protected readonly participantError = signal('');
+  protected readonly onlinePlayers = signal<string[]>([]);
+  protected readonly presenceConnection = signal<ParticipantConnection>('connecting');
+  protected readonly selectedParticipant = signal<Participant | null>(null);
+  protected readonly removing = signal(false);
+  protected readonly removalError = signal('');
 
   async ngOnInit(): Promise<void> {
     try {
       const room = await this.rooms.restoreRoom('dm');
       if (this.destroyed) return;
       this.room.set(room);
-      if (room) void this.watchParticipants(room.code);
+      if (room) {
+        void this.watchParticipants(room.code);
+        void this.watchPresence(room.code);
+      }
     } catch (error) {
       console.error('Spielraum konnte nicht geladen werden:', error);
       this.restoreFailed.set(true);
@@ -56,6 +66,7 @@ export class DmView implements OnInit, OnDestroy {
       if (this.destroyed) return;
       this.room.set(room);
       void this.watchParticipants(room.code);
+      void this.watchPresence(room.code);
     } catch (error) {
       console.error('Spielraum konnte nicht erstellt werden:', error);
       this.error.set(
@@ -63,6 +74,36 @@ export class DmView implements OnInit, OnDestroy {
       );
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected async watchPresence(code: string): Promise<void> {
+    const version = ++this.presenceVersion;
+    this.stopPresence?.();
+    this.stopPresence = undefined;
+    this.onlinePlayers.set([]);
+    this.presenceConnection.set('connecting');
+    try {
+      const stop = await this.participantsService.watchPresence(code, {
+        onPlayers: (players) => {
+          if (!this.destroyed && version === this.presenceVersion) this.onlinePlayers.set(players);
+        },
+        onConnection: (status) => {
+          if (!this.destroyed && version === this.presenceVersion)
+            this.presenceConnection.set(status);
+        },
+        onError: (error) => {
+          if (this.destroyed || version !== this.presenceVersion) return;
+          console.error('Online-Status konnte nicht geladen werden:', error);
+          this.presenceConnection.set('disconnected');
+        },
+      });
+      if (this.destroyed || version !== this.presenceVersion) stop();
+      else this.stopPresence = stop;
+    } catch (error) {
+      if (this.destroyed || version !== this.presenceVersion) return;
+      console.error('Online-Status konnte nicht verbunden werden:', error);
+      this.presenceConnection.set('disconnected');
     }
   }
 
@@ -100,9 +141,37 @@ export class DmView implements OnInit, OnDestroy {
     }
   }
 
+  protected selectParticipant(participant: Participant | null): void {
+    this.selectedParticipant.set(participant);
+    this.removalError.set('');
+  }
+
+  protected async removeParticipant(code: string, participant: Participant): Promise<void> {
+    if (this.removing()) return;
+    this.removing.set(true);
+    this.removalError.set('');
+    try {
+      await this.participantsService.remove(code, participant.id);
+      if (this.destroyed) return;
+      this.selectedParticipant.set(null);
+      await this.watchParticipants(code);
+    } catch (error) {
+      console.error('Spieler konnte nicht entfernt werden:', error);
+      if (!this.destroyed) {
+        this.removalError.set(
+          'Der Spieler konnte nicht entfernt werden. Bitte versuche es erneut.',
+        );
+      }
+    } finally {
+      this.removing.set(false);
+    }
+  }
+
   ngOnDestroy(): void {
     this.destroyed = true;
     this.watchVersion++;
+    this.presenceVersion++;
     this.stopWatching?.();
+    this.stopPresence?.();
   }
 }

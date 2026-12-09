@@ -7,14 +7,47 @@
       <p role="status">Spielraum wird geladen …</p>
     } @else if (room(); as currentRoom) {
       @if (currentRoom.role === 'player') {
-        <p>Du bist als {{ currentRoom.displayName }} dem Raum {{ currentRoom.code }} beigetreten.</p>
+        <p>
+          Du bist als {{ currentRoom.displayName }} dem Raum {{ currentRoom.code }} beigetreten.
+        </p>
+        @if (membershipError()) {
+          <p class="error" role="alert">{{ membershipError() }}</p>
+          <button type="button" (click)="watchMembership(currentRoom.code)">
+            Erneut versuchen
+          </button>
+        } @else if (membershipConnection() === 'disconnected') {
+          <p role="status">
+            Die Verbindung ist unterbrochen; dein Beitrittsstatus kann veraltet sein.
+          </p>
+          <button type="button" (click)="watchMembership(currentRoom.code)">
+            Erneut verbinden
+          </button>
+        } @else if (membershipConnection() === 'connecting') {
+          <p role="status">Verbindung zum Spielraum wird aufgebaut …</p>
+        } @else if (presenceError()) {
+          <p class="error" role="alert">{{ presenceError() }}</p>
+          <button type="button" (click)="watchMembership(currentRoom.code)">
+            Erneut versuchen
+          </button>
+        } @else if (presenceConnection() === 'disconnected') {
+          <p role="status">Dein Online-Status ist nicht verfügbar.</p>
+          <button type="button" (click)="watchMembership(currentRoom.code)">
+            Erneut verbinden
+          </button>
+        }
       }
     } @else if (!restoreFailed()) {
       <form [formGroup]="form" (ngSubmit)="joinRoom()">
         <label for="room-code">Raumcode</label>
-        <input id="room-code" formControlName="code" maxlength="10" autocomplete="off" spellcheck="false">
+        <input
+          id="room-code"
+          formControlName="code"
+          maxlength="10"
+          autocomplete="off"
+          spellcheck="false"
+        />
         <label for="player-name">Anzeigename</label>
-        <input id="player-name" formControlName="name" maxlength="40" autocomplete="nickname">
+        <input id="player-name" formControlName="name" maxlength="40" autocomplete="nickname" />
         <button type="submit">Raum beitreten</button>
       </form>
     }
@@ -26,8 +59,13 @@
     <h2>Charakterbogen</h2>
     <p>Hier kannst du später deinen Charakter erstellen und bearbeiten.</p>
     <ul class="fields">
-      <li>Name</li><li>Klasse</li><li>Volk</li><li>Stufe</li>
-      <li>Lebenspunkte</li><li>Notizen</li><li>Inventar</li>
+      <li>Name</li>
+      <li>Klasse</li>
+      <li>Volk</li>
+      <li>Stufe</li>
+      <li>Lebenspunkte</li>
+      <li>Notizen</li>
+      <li>Inventar</li>
     </ul>
   </div>
 </section>
