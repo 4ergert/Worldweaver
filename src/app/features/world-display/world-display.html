@@ -39,14 +39,21 @@
       <p role="status">Weltänderungen werden nicht automatisch aktualisiert.</p>
       <button type="button" (click)="retryWorld()">Erneut verbinden</button>
     }
-    <h2>Startort: {{ currentWorld.startLocation }}</h2>
+    <h2>
+      Aktueller Ort:
+      {{ currentWorld.campaignScene === 'tavern' ? currentWorld.startLocation : 'Waldrand' }}
+    </h2>
+    @if (currentWorld.campaignScene === 'tavern') {
+      <p>Eine erste Karte für eure Abenteuer. Die Karte ist noch nicht interaktiv.</p>
+      <figure class="map">
+        <img
+          src="maps/taverne-2-5d.png"
+          alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür"
+        />
+        <figcaption>Tavernenkarte · Prototyp</figcaption>
+      </figure>
+    } @else {
+      <p>Am Waldrand beginnt der Weg in den Düsterwald. Eine Karte für diesen Ort folgt noch.</p>
+    }
   }
-  <p>Eine erste Karte für eure Abenteuer. Die Karte ist noch nicht interaktiv.</p>
-  <figure class="map">
-    <img
-      src="maps/taverne-2-5d.png"
-      alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür"
-    />
-    <figcaption>Tavernenkarte · Prototyp</figcaption>
-  </figure>
 </section>

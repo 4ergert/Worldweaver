@@ -14,10 +14,11 @@ import {
   ParticipantsService,
 } from '../../core/participants.service';
 import { WorldEditor } from './world-editor/world-editor';
+import { CampaignView } from './campaign/campaign-view';
 
 @Component({
   selector: 'app-dm-view',
-  imports: [ReactiveFormsModule, WorldEditor],
+  imports: [ReactiveFormsModule, WorldEditor, CampaignView],
   templateUrl: './dm-view.html',
   styleUrl: './dm-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

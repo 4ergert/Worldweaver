@@ -1,0 +1,119 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
+import { CampaignService, DmScene } from '../../../core/campaign.service';
+import { CampaignScene, WorldService } from '../../../core/world.service';
+
+@Component({
+  selector: 'app-campaign-view',
+  templateUrl: './campaign-view.html',
+  styleUrl: './campaign-view.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CampaignView implements OnDestroy {
+  readonly roomCode = input.required<string>();
+  private readonly campaign = inject(CampaignService);
+  private readonly worlds = inject(WorldService);
+  private version = 0;
+  private request = 0;
+  private destroyed = false;
+  private stopWatching?: () => void;
+  protected readonly scene = signal<DmScene | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly moving = signal(false);
+  protected readonly error = signal('');
+  protected readonly disconnected = signal(false);
+
+  constructor() {
+    effect(() => {
+      const code = this.roomCode();
+      untracked(() => void this.connect(code));
+    });
+  }
+
+  protected async connect(code: string): Promise<void> {
+    const version = ++this.version;
+    this.request++;
+    this.stopWatching?.();
+    this.stopWatching = undefined;
+    this.scene.set(null);
+    this.loading.set(true);
+    this.moving.set(false);
+    this.error.set('');
+    this.disconnected.set(false);
+    try {
+      const world = await this.worlds.load(code);
+      if (this.destroyed || version !== this.version) return;
+      await this.refresh(code, version);
+      if (this.destroyed || version !== this.version) return;
+      const stop = await this.worlds.watch(world.roomId, {
+        onChange: () => {
+          if (!this.moving()) void this.refresh(code, version);
+        },
+        onConnection: (status) => {
+          if (!this.destroyed && version === this.version)
+            this.disconnected.set(status === 'disconnected');
+        },
+      });
+      if (this.destroyed || version !== this.version) stop();
+      else this.stopWatching = stop;
+    } catch (error) {
+      if (this.destroyed || version !== this.version) return;
+      console.error('Kampagne konnte nicht geladen werden:', error);
+      this.error.set('Die Kampagne konnte nicht geladen werden. Bitte versuche es erneut.');
+    } finally {
+      if (!this.destroyed && version === this.version) this.loading.set(false);
+    }
+  }
+
+  private async refresh(code: string, version: number): Promise<void> {
+    const request = ++this.request;
+    try {
+      const scene = await this.campaign.load(code);
+      if (this.destroyed || version !== this.version || request !== this.request) return;
+      this.scene.set(scene);
+      this.error.set('');
+    } catch (error) {
+      if (this.destroyed || version !== this.version || request !== this.request) return;
+      console.error('Kampagnenszene konnte nicht geladen werden:', error);
+      this.scene.set(null);
+      this.error.set('Die Kampagnenszene konnte nicht geladen werden. Bitte versuche es erneut.');
+    }
+  }
+
+  protected async move(target: CampaignScene): Promise<void> {
+    if (this.moving() || !this.scene() || target === this.scene()?.scene) return;
+    const version = this.version;
+    ++this.request;
+    this.moving.set(true);
+    this.error.set('');
+    try {
+      const scene = await this.campaign.move(this.roomCode(), target);
+      if (this.destroyed || version !== this.version) return;
+      this.scene.set(scene);
+      await this.refresh(this.roomCode(), version);
+    } catch (error) {
+      if (this.destroyed || version !== this.version) return;
+      console.error('Ortswechsel fehlgeschlagen:', error);
+      this.error.set(
+        'Der Ortswechsel konnte nicht gespeichert werden. Bitte lade die Kampagne erneut.',
+      );
+    } finally {
+      if (!this.destroyed && version === this.version) this.moving.set(false);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.version++;
+    this.request++;
+    this.stopWatching?.();
+  }
+}

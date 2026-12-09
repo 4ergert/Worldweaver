@@ -7,7 +7,10 @@ export interface GameWorld {
   name: string;
   description: string;
   startLocation: string;
+  campaignScene: CampaignScene;
 }
+
+export type CampaignScene = 'tavern' | 'forest_edge';
 
 function parseWorld(value: unknown): GameWorld {
   if (
@@ -25,7 +28,9 @@ function parseWorld(value: unknown): GameWorld {
     [...value.description].length > 3000 ||
     !('startLocation' in value) ||
     typeof value.startLocation !== 'string' ||
-    !value.startLocation.trim()
+    !value.startLocation.trim() ||
+    !('campaignScene' in value) ||
+    (value.campaignScene !== 'tavern' && value.campaignScene !== 'forest_edge')
   ) {
     throw new Error('Ungültige Weltdaten vom Server.');
   }
@@ -34,6 +39,7 @@ function parseWorld(value: unknown): GameWorld {
     name: value.name,
     description: value.description,
     startLocation: value.startLocation,
+    campaignScene: value.campaignScene,
   };
 }
 

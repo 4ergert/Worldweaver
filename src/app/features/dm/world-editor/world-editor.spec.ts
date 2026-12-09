@@ -11,6 +11,7 @@ describe('Weltbearbeitung', () => {
     name: 'Neue Welt',
     description: '',
     startLocation: 'Die kleine Taverne',
+    campaignScene: 'tavern',
   };
 
   function enterLocalKey(element: HTMLElement): void {

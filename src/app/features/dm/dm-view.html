@@ -138,6 +138,7 @@
     }
   </div>
   @if (room(); as currentRoom) {
+    <app-campaign-view [roomCode]="currentRoom.code" />
     <app-world-editor [roomCode]="currentRoom.code" />
   }
 </section>

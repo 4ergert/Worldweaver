@@ -31,7 +31,8 @@ Die Projekt-URL und der Publishable Key stehen in `src/app/core/supabase.config.
 6. Im **SQL Editor** `supabase/migrations/20261209050000_multiple_groups.sql` einmalig ausführen. Bestehende Räume bleiben erhalten und erhalten zunächst einen Namen aus „Spielraum“ und ihrem Code.
 7. Im **SQL Editor** `supabase/migrations/20261209060000_group_worlds.sql` einmalig ausführen. Die Migration erstellt eine eigene Welt je Gruppe und ergänzt die Taverne als Startort.
 8. Im **SQL Editor** `supabase/migrations/20261209070000_sync_default_world_name.sql` einmalig ausführen. Die Migration synchronisiert den Standard-Weltnamen mit dem Gruppennamen.
-9. Die App starten. In der Spielleitung eine Gruppe erstellen und in einem separaten Browserprofil unter Charakter mit dem Code und einem Anzeigenamen beitreten. Tabs im selben Profil teilen sich eine Sitzung. Neue Beitritte erscheinen in der Teilnehmerliste des DMs.
+9. Im **SQL Editor** `supabase/migrations/20261210000000_campaign_start.sql` einmalig ausführen. Die Migration ergänzt den gespeicherten Kampagnenort und die DM-Hinweise.
+10. Die App starten. In der Spielleitung eine Gruppe erstellen und in einem separaten Browserprofil unter Charakter mit dem Code und einem Anzeigenamen beitreten. Tabs im selben Profil teilen sich eine Sitzung. Neue Beitritte erscheinen in der Teilnehmerliste des DMs.
 
 Für einen Test auf einem Notebook kann der DM im normalen Browserfenster bleiben und der Spieler die App in einem privaten Fenster öffnen. Weitere Spieler benötigen jeweils ein eigenes Browserprofil oder einen anderen Browser; private Fenster desselben Browsers teilen sich üblicherweise ebenfalls eine Sitzung. Die DM-Sitzung nicht durch Löschen der Browserdaten entfernen, da sonst der Zugang zum Raum verloren geht.
 
@@ -42,6 +43,8 @@ Anonyme Sitzungen sind an den Browser gebunden. Werden Browserdaten gelöscht od
 Die gewählte Gruppe wird pro Rolle im aktuellen Browser-Tab gemerkt. Die Gruppenmitgliedschaft selbst liegt in Supabase; mit einem verknüpften Konto ist sie auch nach der Anmeldung auf einem anderen Gerät verfügbar. Bei Gast-Sitzungen bleibt der Zugang an das Browserprofil gebunden.
 
 Die Spielleitung bearbeitet Namen und Beschreibung der gewählten Gruppenwelt unter **Spielleitung**. Auf **Weltkarte** wählen DM und Mitglieder eine ihrer Gruppen aus; Änderungen erscheinen dort über Realtime. Bei einer unterbrochenen Echtzeitverbindung kann man erneut verbinden. Die Tavernen-Grafik selbst ist öffentlich und weiterhin eine statische Prototypkarte. Nur der DM darf die Weltdaten bearbeiten; lesender Zugriff ist auf den DM und aktive Gruppenmitglieder begrenzt. Bereits angezeigte Daten können auf einem Gerät nicht nachträglich zuverlässig zurückgerufen werden.
+
+Die Kampagne **Das Licht im Düsterwald** beginnt für jede neue Gruppe in der Taverne. Die Spielleitung sieht private Hinweise zur aktuellen Szene und kann zwischen Taverne und Waldrand wechseln; der aktuelle Ort bleibt pro Gruppe gespeichert und erscheint auf der gemeinsamen Ansicht. Die Waldrandkarte und die weiteren Kampagnenszenen folgen später. Die Hinweise werden nur dem DM über eine serverseitig geschützte Funktion bereitgestellt. Weltbeschreibung und aktueller Ort dagegen sind für aktive Gruppenmitglieder sichtbar.
 
 ## Konten einrichten
 

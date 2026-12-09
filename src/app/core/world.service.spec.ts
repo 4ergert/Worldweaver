@@ -9,6 +9,7 @@ describe('WorldService', () => {
     name: 'Aventurien',
     description: 'Eine Welt',
     startLocation: 'Die kleine Taverne',
+    campaignScene: 'tavern',
   };
   const rpc = vi.fn();
   const setAuth = vi.fn();

@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { GameRoomService } from './core/game-room.service';
 import { WorldService } from './core/world.service';
+import { CampaignService } from './core/campaign.service';
 import {
   MembershipObserver,
   ParticipantObserver,
@@ -28,7 +29,8 @@ describe('Spielraum-Ansichten', () => {
     watchPresence: vi.fn(),
     trackPresence: vi.fn(),
   };
-  const worlds = { load: vi.fn(), save: vi.fn() };
+  const worlds = { load: vi.fn(), save: vi.fn(), watch: vi.fn() };
+  const campaign = { load: vi.fn(), move: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -39,7 +41,10 @@ describe('Spielraum-Ansichten', () => {
       name: 'Neue Welt',
       description: '',
       startLocation: 'Die kleine Taverne',
+      campaignScene: 'tavern',
     });
+    worlds.watch.mockResolvedValue(() => {});
+    campaign.load.mockResolvedValue({ scene: 'tavern', notes: 'Mara bittet um Hilfe.' });
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onConnection('connected');
       observer.onParticipants([]);
@@ -71,6 +76,7 @@ describe('Spielraum-Ansichten', () => {
         { provide: GameRoomService, useValue: rooms },
         { provide: ParticipantsService, useValue: participants },
         { provide: WorldService, useValue: worlds },
+        { provide: CampaignService, useValue: campaign },
       ],
     });
   });

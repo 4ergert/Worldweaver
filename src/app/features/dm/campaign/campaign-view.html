@@ -1,0 +1,29 @@
+<div class="card">
+  <h2>Das Licht im Düsterwald</h2>
+  @if (loading()) {
+    <p role="status">Kampagne wird geladen …</p>
+  } @else if (scene(); as current) {
+    <h3>Aktueller Ort: {{ current.scene === 'tavern' ? 'Die kleine Taverne' : 'Waldrand' }}</h3>
+    <p>Nur für die Spielleitung:</p>
+    <p>{{ current.notes }}</p>
+    <button
+      type="button"
+      (click)="move(current.scene === 'tavern' ? 'forest_edge' : 'tavern')"
+      [disabled]="moving()"
+    >
+      {{ current.scene === 'tavern' ? 'Gruppe zum Waldrand führen' : 'Zur Taverne zurückkehren' }}
+    </button>
+    <p>Der Ortswechsel wird gespeichert und auf der gemeinsamen Karte angezeigt.</p>
+  }
+  @if (disconnected()) {
+    <p role="status">Kampagnenänderungen werden nicht automatisch aktualisiert.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (!loading() && (error() || disconnected())) {
+    <button type="button" (click)="connect(roomCode())" [disabled]="moving()">
+      Kampagne erneut laden
+    </button>
+  }
+</div>

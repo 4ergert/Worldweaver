@@ -21,6 +21,7 @@ describe('Weltkarte', () => {
     name: 'Nebelreich',
     description: 'Nebel und Ruinen',
     startLocation: 'Die kleine Taverne',
+    campaignScene: 'tavern',
   };
 
   beforeEach(() => {
@@ -86,6 +87,31 @@ describe('Weltkarte', () => {
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Ein neuer Morgen');
+  });
+
+  it('zeigt nach Ortswechsel den Waldrand statt der Tavernenkarte', async () => {
+    let update: (() => void) | undefined;
+    worlds.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
+      update = observer.onChange;
+      return () => {};
+    });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.map img')).not.toBeNull();
+    });
+    worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: 'forest_edge' });
+    update?.();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Aktueller Ort: Waldrand');
+    });
+    expect(fixture.nativeElement.querySelector('.map img')).toBeNull();
   });
 
   it('entfernt die Weltdaten bei Entzug der Mitgliedschaft', async () => {
