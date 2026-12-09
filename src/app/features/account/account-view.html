@@ -1,0 +1,131 @@
+<section>
+  <p class="eyebrow">Worldweaver · Konto</p>
+  <h1>Dein Konto</h1>
+  <div class="card">
+    @if (!auth.ready()) {
+      <p role="status">Sitzung wird geladen …</p>
+    } @else if (auth.initializationError()) {
+      <p class="error" role="alert">{{ auth.initializationError() }}</p>
+      <p>Bitte lade die Seite erneut.</p>
+    } @else {
+      @let user = auth.user();
+      @let passwordSetup =
+        auth.recovery() ||
+        (user && !user.is_anonymous && user.user_metadata['worldweaver_password_setup'] === true);
+      @if (passwordSetup) {
+        <h2>Passwort festlegen</h2>
+        <p>Lege ein neues Passwort für dein Konto fest.</p>
+      } @else if (user && !user.is_anonymous) {
+        <h2>Angemeldet</h2>
+        <p>Du bist als {{ user.email }} angemeldet.</p>
+        <button type="button" (click)="signOut()" [disabled]="busy()">Abmelden</button>
+      } @else {
+        @if (user?.is_anonymous) {
+          <p>
+            Du spielst als Gast. Verknüpfe deine Sitzung mit einem neuen Konto, um deine Räume zu
+            behalten.
+          </p>
+        }
+        <h2>
+          @switch (mode()) {
+            @case ('signin') {
+              Anmelden
+            }
+            @case ('register') {
+              Konto erstellen
+            }
+            @case ('forgot') {
+              Passwort zurücksetzen
+            }
+          }
+        </h2>
+      }
+
+      @if (passwordSetup || !user || user.is_anonymous) {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @if (!passwordSetup) {
+            <label for="account-email">E-Mail-Adresse</label>
+            <input
+              id="account-email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              required
+            />
+          }
+          @if (
+            passwordSetup || mode() === 'signin' || (mode() === 'register' && !user?.is_anonymous)
+          ) {
+            <label for="account-password">Passwort</label>
+            <input
+              id="account-password"
+              type="password"
+              formControlName="password"
+              [attr.autocomplete]="
+                passwordSetup || mode() === 'register' ? 'new-password' : 'current-password'
+              "
+              required
+            />
+          }
+          @if (passwordSetup || (mode() === 'register' && !user?.is_anonymous)) {
+            <label for="account-confirmation">Passwort wiederholen</label>
+            <input
+              id="account-confirmation"
+              type="password"
+              formControlName="confirmation"
+              autocomplete="new-password"
+              required
+            />
+            <p>Mindestens 8 Zeichen.</p>
+          }
+          <button type="submit" [disabled]="busy()">
+            @if (passwordSetup) {
+              Passwort speichern
+            } @else {
+              @switch (mode()) {
+                @case ('signin') {
+                  Anmelden
+                }
+                @case ('register') {
+                  @if (user?.is_anonymous) {
+                    Gast-Sitzung verknüpfen
+                  } @else {
+                    Registrieren
+                  }
+                }
+                @case ('forgot') {
+                  Link anfordern
+                }
+              }
+            }
+          </button>
+        </form>
+        @if (!passwordSetup) {
+          <div class="account-actions">
+            @if (mode() !== 'signin') {
+              <button type="button" (click)="changeMode('signin')" [disabled]="busy()">
+                Anmelden
+              </button>
+            }
+            @if (mode() !== 'register') {
+              <button type="button" (click)="changeMode('register')" [disabled]="busy()">
+                Konto erstellen
+              </button>
+            }
+            @if (mode() !== 'forgot') {
+              <button type="button" (click)="changeMode('forgot')" [disabled]="busy()">
+                Passwort vergessen
+              </button>
+            }
+          </div>
+        }
+      }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (message()) {
+        <p role="status">{{ message() }}</p>
+      }
+    }
+  </div>
+</section>

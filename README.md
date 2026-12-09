@@ -15,7 +15,7 @@ Anschließend `http://localhost:4200` im Browser öffnen. Über die Navigation l
 
 ## Stand
 
-Der DM kann einen Spielraum erstellen und beigetretene Spieler in einer Echtzeit-Teilnehmerliste sehen und entfernen. Entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Charakterbearbeitung, Karten-Synchronisation und KI sind noch nicht implementiert. Die Ansichten bieten derzeit keinen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
+Der DM kann einen Spielraum erstellen und beigetretene Spieler in einer Echtzeit-Teilnehmerliste sehen und entfernen. Entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Über **Konto** sind Registrierung, Anmeldung und Passwort-Wiederherstellung mit E-Mail möglich. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Charakterbearbeitung, Gruppenverwaltung, Karten-Synchronisation und KI sind noch nicht implementiert. Die Ansichten bieten derzeit keinen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
 
 Der Supabase-Client ist für das Worldweaver-Projekt eingerichtet. Beim Laden prüft die App die Erreichbarkeit der Supabase Auth API. Das bestätigt noch nicht, dass Datenbankzugriffe, Anmeldung oder Realtime eingerichtet sind.
 
@@ -35,6 +35,15 @@ Für einen Test auf einem Notebook kann der DM im normalen Browserfenster bleibe
 Die Liste zeigt den Online-Status beigetretener Spieler, solange deren Charakteransicht verbunden ist; auch ein Tab im Hintergrund zählt. Nach einem Verbindungsabbruch kann der Status verzögert wechseln. Ist die eigene Presence-Verbindung der Spielleitung unterbrochen, wird der Status als unbekannt angezeigt. Der Status ist eine clientseitige Anzeige und kein Identitäts- oder Berechtigungsnachweis. Realtime merkt sich Kanalberechtigungen während einer bestehenden Verbindung; ein entfernter Spieler beendet seine Presence-Verbindung in der App, serverseitig greift die Entziehung spätestens bei der nächsten Autorisierung. Beim Entfernen wird der Anzeigename gelöscht; ein inaktiver Mitgliedschaftsdatensatz mit Benutzer- und Raum-ID bleibt für die Echtzeit-Benachrichtigung erhalten. Das selbstständige Verlassen von Räumen ist noch nicht implementiert.
 
 Anonyme Sitzungen sind an den Browser gebunden. Werden Browserdaten gelöscht oder das Gerät gewechselt, geht der Zugang verloren; insbesondere kann der DM seinen Raum dann nicht wiederherstellen. Vor einem öffentlichen Einsatz müssen anonyme Anmeldungen und Raumbeitritte gegen Missbrauch abgesichert werden, etwa mit CAPTCHA und geeigneten Limits.
+
+## Konten einrichten
+
+1. In Supabase unter **Authentication → Sign In / Providers** E-Mail-Anmeldung und die Bestätigung der E-Mail-Adresse aktivieren. Für die Verknüpfung von Gast-Sitzungen zusätzlich **Manual Linking** aktivieren.
+2. Unter **Authentication → URL Configuration** die Site URL und erlaubte Redirect-URLs passend zur App setzen, z. B. `http://localhost:4200/konto` für lokale Tests. Die tatsächlich verwendete Adresse und der Port müssen freigegeben sein.
+3. Für E-Mails an beliebige Nutzer einen eigenen SMTP-Dienst konfigurieren. Der Supabase-Standardversand ist auf Projektteam-Adressen beschränkt und stark limitiert.
+4. Unter **Konto** registrieren oder anmelden. Eine Gast-Sitzung wird über **Konto erstellen** mit einer neuen E-Mail-Adresse verknüpft: erst die E-Mail bestätigen, danach das Passwort festlegen. Der Benutzer und seine Räume behalten dabei ihre IDs. Die E-Mail muss auf einer erlaubten App-Adresse geöffnet werden.
+
+Ein Gast mit einem aktiven Raum kann nicht zu einem bestehenden Konto wechseln, da eine sichere Zusammenführung noch nicht implementiert ist. Die Sperre gilt auch für Bestätigungs- und Wiederherstellungslinks anderer Konten; den Link nach einem blockierten Versuch erneut anfordern. Für die Anmeldung bei einem bestehenden Konto kann ein anderes Browserprofil verwendet werden. Bereits verlorene Gast-Sitzungen lassen sich dadurch nicht wiederherstellen.
 
 Neue Komponenten verwenden getrennte Dateien für TypeScript, HTML und SCSS.
 

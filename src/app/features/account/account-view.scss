@@ -1,0 +1,39 @@
+.card {
+  max-width: 34rem;
+}
+
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+input {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #a79883;
+  border-radius: 0.4rem;
+  background: #161a1c;
+  color: #f3eadc;
+  font: inherit;
+}
+
+form button {
+  margin-top: 0.5rem;
+  justify-self: start;
+}
+
+form p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.error {
+  color: #ffd2be;
+}

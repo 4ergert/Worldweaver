@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from './core/auth.service';
 import { SupabaseService } from './core/supabase.service';
 
 @Component({
@@ -11,7 +12,29 @@ import { SupabaseService } from './core/supabase.service';
 })
 export class App implements OnInit {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private previousUserId: string | null | undefined;
   protected readonly connectionStatus = signal<'checking' | 'connected' | 'error'>('checking');
+
+  constructor() {
+    effect(() => {
+      if (!this.auth.ready()) return;
+      const currentUserId = this.auth.user()?.id ?? null;
+      const previous = this.previousUserId;
+      this.previousUserId = currentUserId;
+      const path = this.router.url.split('?')[0].split('#')[0];
+      if (
+        previous &&
+        previous !== currentUserId &&
+        (path === '/spielleitung' || path === '/charakter')
+      ) {
+        void this.router
+          .navigateByUrl('/konto')
+          .catch((error) => console.error('Kontoansicht konnte nicht geöffnet werden:', error));
+      }
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     try {

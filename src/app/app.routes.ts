@@ -5,6 +5,11 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'karte' },
   { path: 'karte', component: WorldDisplay, title: 'Weltkarte | Worldweaver' },
   {
+    path: 'konto',
+    loadComponent: () => import('./features/account/account-view').then((m) => m.AccountView),
+    title: 'Konto | Worldweaver',
+  },
+  {
     path: 'spielleitung',
     loadComponent: () => import('./features/dm/dm-view').then((m) => m.DmView),
     title: 'Spielleitung | Worldweaver',
