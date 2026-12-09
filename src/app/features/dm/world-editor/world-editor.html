@@ -33,3 +33,60 @@
     <p role="status">{{ message() }}</p>
   }
 </div>
+@if (loaded()) {
+  <div class="card">
+    <h2>KI-Co-Spielleitung</h2>
+    <p>
+      Erstelle einen unverbindlichen Vorschlag für eine Szene oder einen NSC. Nur angemeldete
+      Spielleitungen mit bestätigtem Konto können diese Funktion nutzen.
+    </p>
+    <p>
+      Der lokale Dienst verwendet dein GitHub-Copilot-Abo und sendet deine Idee an GitHub Copilot.
+      Gib keine persönlichen, vertraulichen oder geheimen Informationen ein. Die Weltbeschreibung
+      wird nicht automatisch übertragen.
+    </p>
+    <form (submit)="suggest(); $event.preventDefault()">
+      <label for="local-ai-key">Lokaler Zugangsschlüssel aus dem Terminal</label>
+      <input
+        id="local-ai-key"
+        type="password"
+        [formControl]="localKey"
+        autocomplete="off"
+        [readOnly]="generating()"
+      />
+      <label for="proposal-kind">Art des Vorschlags</label>
+      <select id="proposal-kind" [formControl]="kind" [disabled]="generating()">
+        <option value="scene">Szene</option>
+        <option value="npc">NSC</option>
+      </select>
+      <label for="proposal-idea">Deine Idee</label>
+      <textarea
+        id="proposal-idea"
+        [formControl]="idea"
+        maxlength="1000"
+        rows="3"
+        [readOnly]="generating()"
+      ></textarea>
+      <button type="submit" [disabled]="generating()">
+        {{ generating() ? 'Vorschlag wird erstellt …' : 'Vorschlag erstellen' }}
+      </button>
+    </form>
+    @if (hasProposal()) {
+      <div class="proposal">
+        <label for="proposal-text">Vorschlag prüfen und bearbeiten</label>
+        <textarea id="proposal-text" [formControl]="proposal" maxlength="2000" rows="8"></textarea>
+        <button
+          type="button"
+          (click)="adoptProposal()"
+          [disabled]="saving() || generating() || proposal.invalid || !proposal.value.trim()"
+        >
+          In Weltbeschreibung übernehmen
+        </button>
+        <p>Erst mit „Welt speichern“ wird die Änderung für die Gruppe gespeichert.</p>
+      </div>
+    }
+    @if (proposalError()) {
+      <p class="error" role="alert">{{ proposalError() }}</p>
+    }
+  </div>
+}

@@ -4,6 +4,7 @@ form {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   padding: 0.6rem;
@@ -28,4 +29,14 @@ form p {
 
 .error {
   color: #ffd2be;
+}
+
+.proposal {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.proposal button {
+  justify-self: start;
 }

@@ -1,7 +1,92 @@
-<section>
-  <p class="eyebrow">Handy · Spieler</p>
-  <h1>Dein Charakter</h1>
-  <div class="card">
+<section class="character-page" style="--corner-art: url('character/corner-ornament.jpg')">
+  <header class="character-header">
+    <h1>Dein Charakter</h1>
+  </header>
+
+  <div class="character-sheet" aria-label="Charakterbogen">
+    <p class="placeholder-notice">
+      Name: Noch nicht festgelegt · Dein Charakterbogen ist noch nicht ausgefüllt.
+    </p>
+    <div class="character-hero">
+      <div class="hero-panel level-panel">
+        <span>Stufe</span>
+        <span class="level-value" aria-label="Stufe noch nicht festgelegt">–</span>
+      </div>
+      <div class="portrait">
+        <img src="character/portrait-sigil.jpg" alt="" />
+      </div>
+      <dl class="hero-panel identity-panel">
+        <div>
+          <dt>Klasse</dt>
+          <dd>Noch nicht festgelegt</dd>
+        </div>
+        <div>
+          <dt>Volk</dt>
+          <dd>Noch nicht festgelegt</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="health-panel">
+      <h2>Lebenspunkte</h2>
+      <div class="health-track" aria-hidden="true"></div>
+      <p>Noch nicht festgelegt</p>
+    </div>
+
+    <dl class="attributes" style="--attribute-art: url('character/attribute-icons.jpg')">
+      <div>
+        <dt>Stärke</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Geschicklichkeit</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Konstitution</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Intelligenz</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Weisheit</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Charisma</dt>
+        <dd>–</dd>
+      </div>
+    </dl>
+
+    <div class="detail-grid">
+      <article class="detail-panel">
+        <h2><span aria-hidden="true">ᛟ</span> Inventar</h2>
+        <div class="detail-content">
+          <p>Deine Ausrüstung findet hier später ihren Platz.</p>
+          <div class="inventory-slots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span> <span></span><span></span
+            ><span></span><span></span> <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </article>
+      <article class="detail-panel">
+        <h2><span aria-hidden="true">✒</span> Notizen</h2>
+        <div class="detail-content">
+          <p>Deine Geschichten und Notizen erscheinen hier.</p>
+        </div>
+      </article>
+    </div>
+    <div
+      class="closing-ornament"
+      style="--footer-art: url('character/footer-ornament.jpg')"
+      aria-hidden="true"
+    ></div>
+  </div>
+
+  <div class="group-panel">
+    <p class="section-kicker">Deine Gemeinschaft</p>
     <h2>Deine Gruppen</h2>
     @if (!busy() && groups().length) {
       <label for="player-group">Gruppe auswählen</label>
@@ -78,18 +163,5 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
-  </div>
-  <div class="card">
-    <h2>Charakterbogen</h2>
-    <p>Hier kannst du später deinen Charakter erstellen und bearbeiten.</p>
-    <ul class="fields">
-      <li>Name</li>
-      <li>Klasse</li>
-      <li>Volk</li>
-      <li>Stufe</li>
-      <li>Lebenspunkte</li>
-      <li>Notizen</li>
-      <li>Inventar</li>
-    </ul>
   </div>
 </section>

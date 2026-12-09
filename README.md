@@ -15,7 +15,7 @@ Anschließend `http://localhost:4200` im Browser öffnen. Über die Navigation l
 
 ## Stand
 
-Eine Gruppe entspricht einem Spielraum und besitzt eine eigene Welt. Der DM kann mehrere benannte Gruppen erstellen und Spieler können mehreren Gruppen beitreten und zwischen ihnen wechseln. Der DM bearbeitet den Weltnamen und die Beschreibung; Gruppenmitglieder sehen sie auf der Weltkarte. Die Taverne ist der gemeinsame Startort. In der Echtzeit-Teilnehmerliste kann der DM Spieler sehen und entfernen; entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Über **Konto** sind Registrierung, Anmeldung und Passwort-Wiederherstellung mit E-Mail möglich. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Charakterbearbeitung, Quests, interaktive Karten-Synchronisation und KI sind noch nicht implementiert. Die übrigen Ansichten bieten noch keinen vollständigen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
+Eine Gruppe entspricht einem Spielraum und besitzt eine eigene Welt. Der DM kann mehrere benannte Gruppen erstellen und Spieler können mehreren Gruppen beitreten und zwischen ihnen wechseln. Der DM bearbeitet den Weltnamen und die Beschreibung; Gruppenmitglieder sehen sie auf der Weltkarte. Die Taverne ist der gemeinsame Startort. In der Echtzeit-Teilnehmerliste kann der DM Spieler sehen und entfernen; entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Über **Konto** sind Registrierung, Anmeldung und Passwort-Wiederherstellung mit E-Mail möglich. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Optional kann die Spielleitung KI-Vorschläge für Szenen und NSCs anfordern. Charakterbearbeitung, Quests und interaktive Karten-Synchronisation sind noch nicht implementiert. Die übrigen Ansichten bieten noch keinen vollständigen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
 
 Der Supabase-Client ist für das Worldweaver-Projekt eingerichtet. Beim Laden prüft die App die Erreichbarkeit der Supabase Auth API. Das bestätigt noch nicht, dass Datenbankzugriffe, Anmeldung oder Realtime eingerichtet sind.
 
@@ -53,6 +53,20 @@ Die Spielleitung bearbeitet Namen und Beschreibung der gewählten Gruppenwelt un
 Ein Gast mit einem aktiven Raum kann nicht zu einem bestehenden Konto wechseln, da eine sichere Zusammenführung noch nicht implementiert ist. Die Sperre gilt auch für Bestätigungs- und Wiederherstellungslinks anderer Konten; den Link nach einem blockierten Versuch erneut anfordern. Für die Anmeldung bei einem bestehenden Konto kann ein anderes Browserprofil verwendet werden. Bereits verlorene Gast-Sitzungen lassen sich dadurch nicht wiederherstellen.
 
 Neue Komponenten verwenden getrennte Dateien für TypeScript, HTML und SCSS.
+
+## KI-Co-Spielleitung mit GitHub Copilot (lokaler Prototyp)
+
+1. Die Spielräume und Konten wie oben beschrieben einrichten. Im Supabase SQL Editor erst `supabase/migrations/20261209080000_ai_request_limit.sql` und dann `supabase/migrations/20261209090000_copilot_request_limit.sql` jeweils einmalig ausführen.
+2. Node.js 24 und die GitHub CLI installieren. Mit `gh auth login` an dem GitHub-Konto mit Copilot-Abo anmelden; `gh auth status` zeigt den Anmeldestatus.
+3. Mit `npm install` die Abhängigkeiten installieren. In einem Terminal `npm run ai:local` starten. Der Dienst ist nur auf `127.0.0.1:4380` erreichbar und zeigt einen neuen lokalen Zugangsschlüssel an. Diesen nicht weitergeben; er wird bei jedem Start erneuert.
+4. In einem zweiten Terminal `npm start` ausführen und die App über `http://localhost:4200` öffnen. Mit einem bestätigten Konto anmelden und unter **Spielleitung** eine eigene Gruppe auswählen.
+5. Unter **KI-Co-Spielleitung** den lokalen Zugangsschlüssel und eine Idee für eine Szene oder einen NSC eingeben. Den Vorschlag prüfen und gegebenenfalls bearbeiten. **In Weltbeschreibung übernehmen** fügt ihn nur in das Formular ein; erst **Welt speichern** macht ihn dauerhaft und für Gruppenmitglieder sichtbar.
+
+Der lokale Dienst bestätigt zuerst, dass er den Zugangsschlüssel kennt, bevor die App ihre Supabase-Sitzung an ihn sendet. Der Dienst prüft die Sitzung und die DM-Berechtigung über Supabase und reserviert vor jedem Modellaufruf einen Platz im projektweiten Limit von **100 Anfragen pro UTC-Tag**. Auch fehlgeschlagene oder abgebrochene Modellanfragen zählen; ein neues Limit beginnt um 00:00 UTC. Das Limit ist keine garantierte Kostenobergrenze. Je nach Copilot-Tarif und Modell gelten Nutzungslimits oder zusätzliche Kosten.
+
+Nur die ausdrücklich eingegebene Idee und die gewählte Vorschlagsart werden an GitHub Copilot gesendet, nicht automatisch die Weltbeschreibung. Der Copilot-Dienst erhält keine Werkzeuge für Datei- oder Shellzugriff. Keine persönlichen, vertraulichen oder geheimen Informationen eingeben. Vorschläge sind nicht verlässlich und müssen vor der Übernahme geprüft werden. Der lokale Dienst ist ein persönlicher Prototyp und nicht für den öffentlichen Betrieb oder andere Nutzer geeignet.
+
+Die frühere OpenAI Edge Function wird von der App nicht mehr verwendet, aber ein bereits veröffentlichtes Deployment und dessen Secret bleiben in Supabase bestehen, bis sie dort ausdrücklich gelöscht werden. Falls sie aktiv bleibt, kann sie weiterhin Anfragen bearbeiten und dasselbe Tageslimit verbrauchen; bei eingerichteter OpenAI-Abrechnung können Kosten entstehen.
 
 ```powershell
 npm run build

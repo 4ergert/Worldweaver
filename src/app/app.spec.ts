@@ -46,4 +46,17 @@ describe('Ansichten', () => {
     await harness.navigateByUrl('/charakter', CharacterView);
     expect(harness.routeNativeElement?.textContent).toContain('Inventar');
   });
+
+  it('zeigt die sechs Attribute als Platzhalter statt Beispielwerten', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/charakter', CharacterView);
+    const attributes = harness.routeNativeElement?.querySelectorAll('.attributes > div');
+
+    expect(attributes?.length).toBe(6);
+    expect(
+      Array.from(attributes ?? []).map((attribute) =>
+        attribute.querySelector('dd')?.textContent?.trim(),
+      ),
+    ).toEqual(['–', '–', '–', '–', '–', '–']);
+  });
 });

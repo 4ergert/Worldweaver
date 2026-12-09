@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CoDmAccessError, CoDmService, ProposalKind } from '../../../core/co-dm.service';
 import { WorldService } from '../../../core/world.service';
 
 @Component({
@@ -21,6 +22,7 @@ import { WorldService } from '../../../core/world.service';
 export class WorldEditor implements OnDestroy {
   readonly roomCode = input.required<string>();
   private readonly worlds = inject(WorldService);
+  private readonly coDm = inject(CoDmService);
   private version = 0;
   private destroyed = false;
   protected readonly loading = signal(true);
@@ -29,6 +31,22 @@ export class WorldEditor implements OnDestroy {
   protected readonly error = signal('');
   protected readonly message = signal('');
   protected readonly startLocation = signal('');
+  protected readonly generating = signal(false);
+  protected readonly hasProposal = signal(false);
+  protected readonly proposalError = signal('');
+  protected readonly localKey = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required],
+  });
+  protected readonly proposal = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.maxLength(2000)],
+  });
+  protected readonly idea = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(1000)],
+  });
+  protected readonly kind = new FormControl<ProposalKind>('scene', { nonNullable: true });
   protected readonly form = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
@@ -53,6 +71,11 @@ export class WorldEditor implements OnDestroy {
     this.loaded.set(false);
     this.error.set('');
     this.message.set('');
+    this.generating.set(false);
+    this.hasProposal.set(false);
+    this.proposalError.set('');
+    this.proposal.reset();
+    this.idea.reset();
     try {
       const world = await this.worlds.load(code);
       if (this.destroyed || version !== this.version) return;
@@ -66,6 +89,67 @@ export class WorldEditor implements OnDestroy {
     } finally {
       if (!this.destroyed && version === this.version) this.loading.set(false);
     }
+  }
+
+  protected async suggest(): Promise<void> {
+    if (this.generating() || !this.loaded()) return;
+    if (this.idea.invalid || !this.idea.value.trim()) {
+      this.proposalError.set('Bitte beschreibe deine Idee mit höchstens 1000 Zeichen.');
+      return;
+    }
+    if (!this.localKey.value.trim()) {
+      this.proposalError.set('Bitte gib den lokalen Zugangsschlüssel aus dem Terminal ein.');
+      return;
+    }
+    const version = this.version;
+    this.generating.set(true);
+    this.proposalError.set('');
+    try {
+      const proposal = await this.coDm.suggest(
+        this.roomCode(),
+        this.kind.value,
+        this.idea.value.trim(),
+        this.localKey.value.trim(),
+      );
+      if (this.destroyed || version !== this.version) return;
+      this.proposal.setValue(proposal);
+      this.hasProposal.set(true);
+    } catch (error) {
+      if (this.destroyed || version !== this.version) return;
+      console.error('KI-Vorschlag konnte nicht erstellt werden:', error);
+      this.proposalError.set(
+        error instanceof CoDmAccessError
+          ? error.message
+          : 'Der KI-Vorschlag konnte nicht erstellt werden. Bitte versuche es später erneut.',
+      );
+    } finally {
+      if (!this.destroyed && version === this.version) this.generating.set(false);
+    }
+  }
+
+  protected adoptProposal(): void {
+    if (
+      !this.loaded() ||
+      this.saving() ||
+      this.generating() ||
+      this.proposal.invalid ||
+      !this.proposal.value.trim()
+    )
+      return;
+    const previous = this.form.controls.description.value;
+    const next = [previous, this.proposal.value.trim()].filter(Boolean).join('\n\n');
+    if (next.length > 3000) {
+      this.proposalError.set(
+        'Der Vorschlag passt nicht in die Weltbeschreibung (höchstens 3000 Zeichen).',
+      );
+      return;
+    }
+    this.form.controls.description.setValue(next);
+    this.form.controls.description.markAsDirty();
+    this.proposal.reset();
+    this.hasProposal.set(false);
+    this.proposalError.set('');
+    this.message.set('Der Vorschlag wurde eingefügt. Speichere die Welt, um ihn zu übernehmen.');
   }
 
   protected async save(): Promise<void> {
