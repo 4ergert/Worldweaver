@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CampaignFinaleService } from '../../../core/campaign-finale.service';
+import { CampaignFinaleService } from '../../../core/campaign/campaign-finale.service';
 import { CampaignFinaleView } from './campaign-finale';
 
 describe('Kampagnenabschluss', () => {

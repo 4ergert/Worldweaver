@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { NpcTokensService } from '../../../core/npc-tokens.service';
+import { NpcTokensService } from '../../../core/world/npc-tokens.service';
 import { NpcControls } from './npc-controls';
 
 describe('Tavernenfiguren', () => {

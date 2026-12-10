@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
-import { supabaseConfig } from '../../src/app/core/supabase.config.ts';
+import { supabaseConfig } from '../../src/app/core/auth/supabase.config.ts';
 import { createHandler, type LocalDependencies } from './handler.mts';
 
 const port = 4380;

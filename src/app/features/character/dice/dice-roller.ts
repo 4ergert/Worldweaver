@@ -14,8 +14,8 @@ import {
   DiceRollService,
   DiceState,
   isDieSides,
-} from '../../../core/dice-roll.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+} from '../../../core/gameplay/dice-roll.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-dice-roller',

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { WorldService } from '../../../core/world.service';
-import { CoDmService } from '../../../core/co-dm.service';
+import { WorldService } from '../../../core/world/world.service';
+import { CoDmService } from '../../../core/campaign/co-dm.service';
 import { WorldEditor } from './world-editor';
 
 describe('Weltbearbeitung', () => {

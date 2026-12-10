@@ -8,9 +8,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { NpcToken, NpcTokensService } from '../../../core/npc-tokens.service';
-import { TokenMap } from '../../../core/map-tokens.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+import { NpcToken, NpcTokensService } from '../../../core/world/npc-tokens.service';
+import { TokenMap } from '../../../core/world/map-tokens.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-npc-controls',

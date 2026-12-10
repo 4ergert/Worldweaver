@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthService, GuestRoomConflictError } from '../../core/auth.service';
+import { AuthService, GuestRoomConflictError } from '../../core/auth/auth.service';
 
 type AccountMode = 'signin' | 'register' | 'forgot';
 

@@ -8,8 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { CampaignFinale, CampaignFinaleService } from '../../../core/campaign-finale.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+import { CampaignFinale, CampaignFinaleService } from '../../../core/campaign/campaign-finale.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-campaign-finale',

@@ -7,12 +7,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { AuthService } from '../../core/auth.service';
-import { forestWaypointList, forestWaypoints, ForestWaypointId } from '../../core/forest-waypoints';
-import { GameRoom, GameRoomService } from '../../core/game-room.service';
-import { TokenMap } from '../../core/map-tokens.service';
-import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
-import { CampaignScene, GameWorld, WorldService } from '../../core/world.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { forestWaypointList, forestWaypoints, ForestWaypointId } from '../../core/world/forest-waypoints';
+import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
+import { TokenMap } from '../../core/world/map-tokens.service';
+import { ParticipantConnection, ParticipantsService } from '../../core/rooms/participants.service';
+import { CampaignScene, GameWorld, WorldService } from '../../core/world/world.service';
 import { TokenMapView } from './token-map/token-map';
 import { CampaignFinaleView } from './campaign-finale/campaign-finale';
 import { DiceRoller } from '../character/dice/dice-roller';

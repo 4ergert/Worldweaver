@@ -13,8 +13,8 @@ import {
   ForestForkService,
   ForestPathId,
   forestPaths,
-} from '../../../core/forest-fork.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+} from '../../../core/campaign/forest-fork.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-forest-fork',

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { OwlBridgeService } from '../../../core/owl-bridge.service';
+import { OwlBridgeService } from '../../../core/campaign/owl-bridge.service';
 import { OwlBridgeView } from './owl-bridge';
 
 describe('Eulenrätsel der Steinbrücke', () => {

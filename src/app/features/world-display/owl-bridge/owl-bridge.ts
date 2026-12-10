@@ -8,8 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { OwlBridge, OwlBridgeField, OwlBridgeService } from '../../../core/owl-bridge.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+import { OwlBridge, OwlBridgeField, OwlBridgeService } from '../../../core/campaign/owl-bridge.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-owl-bridge',

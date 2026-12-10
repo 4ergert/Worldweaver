@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { InventoryItem, InventoryService } from '../../../core/inventory.service';
+import { InventoryItem, InventoryService } from '../../../core/characters/inventory.service';
 import { InventoryView } from './inventory-view';
 
 describe('Charakterinventar', () => {

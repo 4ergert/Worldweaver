@@ -9,8 +9,8 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CoDmAccessError, CoDmService, ProposalKind } from '../../../core/co-dm.service';
-import { WorldService } from '../../../core/world.service';
+import { CoDmAccessError, CoDmService, ProposalKind } from '../../../core/campaign/co-dm.service';
+import { WorldService } from '../../../core/world/world.service';
 
 @Component({
   selector: 'app-world-editor',

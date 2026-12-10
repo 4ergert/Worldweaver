@@ -7,14 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { GameRoom, GameRoomService } from '../../core/game-room.service';
-import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
+import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
+import { ParticipantConnection, ParticipantsService } from '../../core/rooms/participants.service';
 import {
   CHARACTER_CLASSES,
   CHARACTER_SPECIES,
   Character,
   CharactersService,
-} from '../../core/characters.service';
+} from '../../core/characters/characters.service';
 import { InventoryView } from './inventory/inventory-view';
 import { CharacterNotesView } from './notes/character-notes';
 import { DiceRoller } from './dice/dice-roller';

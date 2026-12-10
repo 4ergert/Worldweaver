@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CharacterNotes, CharacterNotesService } from '../../../core/character-notes.service';
+import { CharacterNotes, CharacterNotesService } from '../../../core/characters/character-notes.service';
 
 @Component({
   selector: 'app-character-notes',

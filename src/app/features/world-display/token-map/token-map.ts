@@ -10,12 +10,12 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { forestPaths } from '../../../core/forest-fork.service';
-import { glowMushroomPositions } from '../../../core/glow-mushrooms.service';
-import { GameRoom } from '../../../core/game-room.service';
-import { MapTokensService, TokenMap } from '../../../core/map-tokens.service';
-import { NpcTokensService } from '../../../core/npc-tokens.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+import { forestPaths } from '../../../core/campaign/forest-fork.service';
+import { glowMushroomPositions } from '../../../core/campaign/glow-mushrooms.service';
+import { GameRoom } from '../../../core/rooms/game-room.service';
+import { MapTokensService, TokenMap } from '../../../core/world/map-tokens.service';
+import { NpcTokensService } from '../../../core/world/npc-tokens.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 import { ForestForkView } from '../forest-fork/forest-fork';
 import { GlowMushroomsView } from '../glow-mushrooms/glow-mushrooms';
 import { OwlBridgeView } from '../owl-bridge/owl-bridge';

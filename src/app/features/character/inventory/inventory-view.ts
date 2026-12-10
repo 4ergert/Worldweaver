@@ -9,8 +9,8 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InventoryItem, InventoryService } from '../../../core/inventory.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+import { InventoryItem, InventoryService } from '../../../core/characters/inventory.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-inventory',

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { QuestJournal, QuestJournalService } from '../../core/quest-journal.service';
+import { QuestJournal, QuestJournalService } from '../../core/gameplay/quest-journal.service';
 import { QuestJournalView } from './quest-journal';
 
 describe('Questtagebuch', () => {

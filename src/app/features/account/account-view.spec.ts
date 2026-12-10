@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { AuthService, GuestRoomConflictError } from '../../core/auth.service';
+import { AuthService, GuestRoomConflictError } from '../../core/auth/auth.service';
 import { AccountView } from './account-view';
 
 describe('Kontoansicht', () => {

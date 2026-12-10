@@ -8,14 +8,14 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { CampaignService, DmScene } from '../../../core/campaign.service';
-import { forestWaypointList, ForestWaypointId } from '../../../core/forest-waypoints';
+import { CampaignService, DmScene } from '../../../core/campaign/campaign.service';
+import { forestWaypointList, ForestWaypointId } from '../../../core/world/forest-waypoints';
 import {
   CampaignScene,
   campaignScenes,
   SharedMapView,
   WorldService,
-} from '../../../core/world.service';
+} from '../../../core/world/world.service';
 import { NpcControls } from './npc-controls';
 import { ForestForkView } from '../../world-display/forest-fork/forest-fork';
 import { GlowMushroomsView } from '../../world-display/glow-mushrooms/glow-mushrooms';

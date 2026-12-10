@@ -1,17 +1,17 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AuthService } from '../../core/auth.service';
-import { CampaignFinaleService } from '../../core/campaign-finale.service';
-import { DiceRollService } from '../../core/dice-roll.service';
-import { ForestForkService } from '../../core/forest-fork.service';
-import { GlowMushroomsService } from '../../core/glow-mushrooms.service';
-import { forestWaypointList } from '../../core/forest-waypoints';
-import { GameRoomService } from '../../core/game-room.service';
-import { MapTokensService } from '../../core/map-tokens.service';
-import { NpcTokensService } from '../../core/npc-tokens.service';
-import { OwlBridgeService } from '../../core/owl-bridge.service';
-import { MembershipObserver, ParticipantsService } from '../../core/participants.service';
-import { WorldService } from '../../core/world.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { CampaignFinaleService } from '../../core/campaign/campaign-finale.service';
+import { DiceRollService } from '../../core/gameplay/dice-roll.service';
+import { ForestForkService } from '../../core/campaign/forest-fork.service';
+import { GlowMushroomsService } from '../../core/campaign/glow-mushrooms.service';
+import { forestWaypointList } from '../../core/world/forest-waypoints';
+import { GameRoomService } from '../../core/rooms/game-room.service';
+import { MapTokensService } from '../../core/world/map-tokens.service';
+import { NpcTokensService } from '../../core/world/npc-tokens.service';
+import { OwlBridgeService } from '../../core/campaign/owl-bridge.service';
+import { MembershipObserver, ParticipantsService } from '../../core/rooms/participants.service';
+import { WorldService } from '../../core/world/world.service';
 import { WorldDisplay } from './world-display';
 
 describe('Weltkarte', () => {

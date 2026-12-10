@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { CharactersService, DmCharacter } from '../../../core/characters.service';
+import { CharactersService, DmCharacter } from '../../../core/characters/characters.service';
 
 @Component({
   selector: 'app-dm-characters',

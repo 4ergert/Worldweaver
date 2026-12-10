@@ -7,12 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { GameRoom, GameRoomService } from '../../core/game-room.service';
+import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
 import {
   Participant,
   ParticipantConnection,
   ParticipantsService,
-} from '../../core/participants.service';
+} from '../../core/rooms/participants.service';
 import { WorldEditor } from './world-editor/world-editor';
 import { CampaignView } from './campaign/campaign-view';
 import { DmCharacters } from './characters/dm-characters';

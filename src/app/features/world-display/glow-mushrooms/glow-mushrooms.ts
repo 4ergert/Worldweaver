@@ -13,8 +13,8 @@ import {
   GlowMushroom,
   GlowMushroomId,
   GlowMushroomsService,
-} from '../../../core/glow-mushrooms.service';
-import { ParticipantConnection } from '../../../core/participants.service';
+} from '../../../core/campaign/glow-mushrooms.service';
+import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
 @Component({
   selector: 'app-glow-mushrooms',

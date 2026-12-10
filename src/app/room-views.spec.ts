@@ -2,21 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { GameRoomService } from './core/game-room.service';
-import { CharactersService } from './core/characters.service';
-import { InventoryService } from './core/inventory.service';
-import { CharacterNotesService } from './core/character-notes.service';
-import { DiceRollService } from './core/dice-roll.service';
-import { QuestJournalService } from './core/quest-journal.service';
-import { WorldService } from './core/world.service';
-import { CampaignService } from './core/campaign.service';
-import { NpcTokensService } from './core/npc-tokens.service';
+import { GameRoomService } from './core/rooms/game-room.service';
+import { CharactersService } from './core/characters/characters.service';
+import { InventoryService } from './core/characters/inventory.service';
+import { CharacterNotesService } from './core/characters/character-notes.service';
+import { DiceRollService } from './core/gameplay/dice-roll.service';
+import { QuestJournalService } from './core/gameplay/quest-journal.service';
+import { WorldService } from './core/world/world.service';
+import { CampaignService } from './core/campaign/campaign.service';
+import { NpcTokensService } from './core/world/npc-tokens.service';
 import {
   MembershipObserver,
   ParticipantObserver,
   ParticipantsService,
   PresenceObserver,
-} from './core/participants.service';
+} from './core/rooms/participants.service';
 import { DmView } from './features/dm/dm-view';
 import { CharacterView } from './features/character/character-view';
 

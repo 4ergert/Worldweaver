@@ -19,7 +19,7 @@ Eine Gruppe entspricht einem Spielraum und besitzt eine eigene Welt. Der DM kann
 
 Der Supabase-Client ist für das Worldweaver-Projekt eingerichtet. Beim Laden prüft die App die Erreichbarkeit der Supabase Auth API. Das bestätigt noch nicht, dass Datenbankzugriffe, Anmeldung oder Realtime eingerichtet sind.
 
-Die Projekt-URL und der Publishable Key stehen in `src/app/core/supabase.config.ts` und sind im Browser sichtbar. Dort dürfen niemals Secret Keys, `service_role`-Schlüssel oder Datenbankpasswörter stehen. Berechtigungen müssen serverseitig durchgesetzt werden, insbesondere mit Row Level Security; der Raumcode allein darf keine DM-Rechte vergeben.
+Die Projekt-URL und der Publishable Key stehen in `src/app/core/auth/supabase.config.ts` und sind im Browser sichtbar. Dort dürfen niemals Secret Keys, `service_role`-Schlüssel oder Datenbankpasswörter stehen. Berechtigungen müssen serverseitig durchgesetzt werden, insbesondere mit Row Level Security; der Raumcode allein darf keine DM-Rechte vergeben.
 
 ## Spielräume einrichten
 

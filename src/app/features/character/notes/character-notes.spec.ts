@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CharacterNotesService } from '../../../core/character-notes.service';
+import { CharacterNotesService } from '../../../core/characters/character-notes.service';
 import { CharacterNotesView } from './character-notes';
 
 describe('Private Charakternotizen', () => {

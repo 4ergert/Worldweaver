@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ForestForkService } from '../../../core/forest-fork.service';
+import { ForestForkService } from '../../../core/campaign/forest-fork.service';
 import { ForestForkView } from './forest-fork';
 
 describe('Weggabelung', () => {

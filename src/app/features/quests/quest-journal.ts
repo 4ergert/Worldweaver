@@ -2,8 +2,8 @@ import {
   ChangeDetectionStrategy, Component, effect, inject, input, OnDestroy, signal, untracked,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ParticipantConnection } from '../../core/participants.service';
-import { Quest, QuestJournalService } from '../../core/quest-journal.service';
+import { ParticipantConnection } from '../../core/rooms/participants.service';
+import { Quest, QuestJournalService } from '../../core/gameplay/quest-journal.service';
 
 @Component({
   selector: 'app-quest-journal',

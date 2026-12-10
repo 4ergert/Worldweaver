@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CharactersService } from '../../../core/characters.service';
+import { CharactersService } from '../../../core/characters/characters.service';
 import { DmCharacters } from './dm-characters';
 
 describe('Charaktere für die Spielleitung', () => {

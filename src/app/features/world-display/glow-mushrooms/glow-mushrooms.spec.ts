@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GlowMushroomsService } from '../../../core/glow-mushrooms.service';
+import { GlowMushroomsService } from '../../../core/campaign/glow-mushrooms.service';
 import { GlowMushroomsView } from './glow-mushrooms';
 
 describe('Glühpilze', () => {

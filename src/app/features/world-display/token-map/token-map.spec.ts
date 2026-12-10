@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { ForestForkService } from '../../../core/forest-fork.service';
-import { GlowMushroomsService } from '../../../core/glow-mushrooms.service';
-import { MapTokensService } from '../../../core/map-tokens.service';
-import { NpcTokensService } from '../../../core/npc-tokens.service';
-import { OwlBridgeService } from '../../../core/owl-bridge.service';
+import { ForestForkService } from '../../../core/campaign/forest-fork.service';
+import { GlowMushroomsService } from '../../../core/campaign/glow-mushrooms.service';
+import { MapTokensService } from '../../../core/world/map-tokens.service';
+import { NpcTokensService } from '../../../core/world/npc-tokens.service';
+import { OwlBridgeService } from '../../../core/campaign/owl-bridge.service';
 import { TokenMapView } from './token-map';
 
 describe('Figuren auf der Karte', () => {

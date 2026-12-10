@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AuthService } from './core/auth.service';
-import { SupabaseService } from './core/supabase.service';
+import { AuthService } from './core/auth/auth.service';
+import { SupabaseService } from './core/auth/supabase.service';
 
 @Component({
   selector: 'app-root',

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { DiceRollService, DiceState } from '../../../core/dice-roll.service';
+import { DiceRollService, DiceState } from '../../../core/gameplay/dice-roll.service';
 import { DiceRoller } from './dice-roller';
 
 describe('Gemeinsamer Würfel', () => {

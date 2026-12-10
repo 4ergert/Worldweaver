@@ -6,8 +6,8 @@ import { routes } from './app.routes';
 import { WorldDisplay } from './features/world-display/world-display';
 import { DmView } from './features/dm/dm-view';
 import { CharacterView } from './features/character/character-view';
-import { GameRoomService } from './core/game-room.service';
-import { AuthService } from './core/auth.service';
+import { GameRoomService } from './core/rooms/game-room.service';
+import { AuthService } from './core/auth/auth.service';
 
 describe('Ansichten', () => {
   beforeEach(() => {
