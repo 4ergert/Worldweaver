@@ -6,6 +6,8 @@ import { GameRoomService } from './core/game-room.service';
 import { CharactersService } from './core/characters.service';
 import { InventoryService } from './core/inventory.service';
 import { CharacterNotesService } from './core/character-notes.service';
+import { DiceRollService } from './core/dice-roll.service';
+import { QuestJournalService } from './core/quest-journal.service';
 import { WorldService } from './core/world.service';
 import { CampaignService } from './core/campaign.service';
 import { NpcTokensService } from './core/npc-tokens.service';
@@ -43,6 +45,8 @@ describe('Spielraum-Ansichten', () => {
   const characters = { load: vi.fn(), save: vi.fn(), loadForDm: vi.fn() };
   const inventory = { load: vi.fn(), watch: vi.fn(), save: vi.fn(), remove: vi.fn() };
   const notes = { load: vi.fn(), save: vi.fn() };
+  const dice = { load: vi.fn(), watch: vi.fn(), roll: vi.fn() };
+  const quests = { load: vi.fn(), watch: vi.fn(), save: vi.fn(), remove: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -68,6 +72,13 @@ describe('Spielraum-Ansichten', () => {
     inventory.load.mockResolvedValue({ roomId: 'room-1', items: [] });
     inventory.watch.mockResolvedValue(() => {});
     notes.load.mockResolvedValue({ text: '', version: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b' });
+    dice.load.mockResolvedValue({ roomId: 'room-1', roll: null });
+    quests.load.mockResolvedValue({ roomId: 'room-1', quests: [] });
+    quests.watch.mockResolvedValue(() => {});
+    dice.watch.mockImplementation(async (_id: string, observer: { onConnection(status: string): void }) => {
+      observer.onConnection('connected');
+      return () => {};
+    });
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onConnection('connected');
       observer.onParticipants([]);
@@ -104,6 +115,8 @@ describe('Spielraum-Ansichten', () => {
         { provide: CharactersService, useValue: characters },
         { provide: InventoryService, useValue: inventory },
         { provide: CharacterNotesService, useValue: notes },
+        { provide: DiceRollService, useValue: dice },
+        { provide: QuestJournalService, useValue: quests },
       ],
     });
   });
@@ -128,6 +141,26 @@ describe('Spielraum-Ansichten', () => {
     expect(rooms.createRoom).toHaveBeenCalledOnce();
     expect(harness.routeNativeElement?.textContent).toContain('A1B2C3D4E5');
     expect(harness.routeNativeElement?.textContent).toContain('Noch keine Mitspieler');
+  });
+
+  it('zeigt den Gruppenwurf in der Spielleitung und im Charakterbereich', async () => {
+    rooms.listRooms.mockImplementation(async (role: string) => role === 'dm'
+      ? [{ code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' }]
+      : [{ code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' }]);
+    dice.load.mockResolvedValue({ roomId: 'room-1', roll: { playerName: 'Ada', sides: 20, value: 17 } });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/spielleitung', DmView);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller')?.textContent)
+      .toContain('Ada · W20: 17');
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller select')).toBeNull();
+    await harness.navigateByUrl('/charakter', CharacterView);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller')?.textContent)
+      .toContain('Ada · W20: 17');
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller select')).not.toBeNull();
   });
 
   it('aktualisiert die Teilnehmerliste und beendet das Abo beim Verlassen', async () => {

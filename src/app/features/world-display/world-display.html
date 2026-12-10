@@ -42,6 +42,9 @@
     <h2>
       Aktueller Ort: {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
     </h2>
+    @if (room(); as activeRoom) {
+      <app-dice-roller [roomCode]="activeRoom.code" mode="view" />
+    }
     @if (currentWorld.campaignScene === 'campaign_ending') {
       @if (room(); as activeRoom) {
         <app-campaign-finale [roomCode]="activeRoom.code" [roomId]="currentWorld.roomId" mode="map" />

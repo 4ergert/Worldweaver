@@ -15,6 +15,7 @@ import { ParticipantConnection, ParticipantsService } from '../../core/participa
 import { CampaignScene, GameWorld, WorldService } from '../../core/world.service';
 import { TokenMapView } from './token-map/token-map';
 import { CampaignFinaleView } from './campaign-finale/campaign-finale';
+import { DiceRoller } from '../character/dice/dice-roller';
 
 const locationNames: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, string> = {
   forest_edge: 'Waldrand',
@@ -38,7 +39,7 @@ const sceneMaps: Partial<Record<CampaignScene, TokenMap>> = {
 
 @Component({
   selector: 'app-world-display',
-  imports: [TokenMapView, CampaignFinaleView],
+  imports: [TokenMapView, CampaignFinaleView, DiceRoller],
   templateUrl: './world-display.html',
   styleUrl: './world-display.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

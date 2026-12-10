@@ -17,6 +17,8 @@ import {
 } from '../../core/characters.service';
 import { InventoryView } from './inventory/inventory-view';
 import { CharacterNotesView } from './notes/character-notes';
+import { DiceRoller } from './dice/dice-roller';
+import { QuestJournalView } from '../quests/quest-journal';
 
 function statControl(min = 0): FormControl<number | null> {
   return new FormControl<number | null>(null, [
@@ -26,7 +28,7 @@ function statControl(min = 0): FormControl<number | null> {
 
 @Component({
   selector: 'app-character-view',
-  imports: [ReactiveFormsModule, InventoryView, CharacterNotesView],
+  imports: [ReactiveFormsModule, InventoryView, CharacterNotesView, DiceRoller, QuestJournalView],
   templateUrl: './character-view.html',
   styleUrl: './character-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

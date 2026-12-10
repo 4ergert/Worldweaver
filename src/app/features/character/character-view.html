@@ -98,6 +98,14 @@
   @if (room(); as currentRoom) {
     @if (currentRoom.role === 'player') {
       <div class="group-panel">
+        <app-quest-journal [roomCode]="currentRoom.code" mode="view" />
+      </div>
+      <div class="group-panel">
+        <h2>Würfel</h2>
+        <app-dice-roller [roomCode]="currentRoom.code" mode="player" />
+      </div>
+
+      <div class="group-panel">
         <h2>Charakter für {{ currentRoom.name }}</h2>
         <p>Nur du und die Spielleitung können diese Angaben sehen.</p>
         @if (characterLoading()) {

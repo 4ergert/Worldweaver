@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../core/auth.service';
 import { CampaignFinaleService } from '../../core/campaign-finale.service';
+import { DiceRollService } from '../../core/dice-roll.service';
 import { ForestForkService } from '../../core/forest-fork.service';
 import { GlowMushroomsService } from '../../core/glow-mushrooms.service';
 import { forestWaypointList } from '../../core/forest-waypoints';
@@ -28,6 +29,7 @@ describe('Weltkarte', () => {
   const bridge = { load: vi.fn(), watch: vi.fn() };
   const mushrooms = { load: vi.fn(), watch: vi.fn(), setCollected: vi.fn() };
   const finale = { load: vi.fn(), watch: vi.fn(), setVisible: vi.fn() };
+  const dice = { load: vi.fn(), watch: vi.fn(), roll: vi.fn() };
   const firstRoom = { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' };
   const firstWorld = {
     roomId: 'c49048c2-c0e0-4b1f-adc0-e9192ac5454f',
@@ -64,6 +66,11 @@ describe('Weltkarte', () => {
     mushrooms.watch.mockResolvedValue(() => {});
     finale.load.mockResolvedValue({ text: null });
     finale.watch.mockResolvedValue(() => {});
+    dice.load.mockResolvedValue({ roomId: firstWorld.roomId, roll: null });
+    dice.watch.mockImplementation(async (_id: string, observer: { onConnection(status: string): void }) => {
+      observer.onConnection('connected');
+      return () => {};
+    });
     tokens.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
       observer.onChange();
       return () => {};
@@ -94,8 +101,25 @@ describe('Weltkarte', () => {
         { provide: OwlBridgeService, useValue: bridge },
         { provide: GlowMushroomsService, useValue: mushrooms },
         { provide: CampaignFinaleService, useValue: finale },
+        { provide: DiceRollService, useValue: dice },
       ],
     });
+  });
+
+  it('zeigt den Gruppenwurf auf beiden Kartenansichten', async () => {
+    dice.load.mockResolvedValue({
+      roomId: firstWorld.roomId, roll: { playerName: 'Ada', sides: 20, value: 17 },
+    });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-dice-roller')?.textContent).toContain('Ada · W20: 17');
+    });
+    expect(fixture.nativeElement.querySelector('app-dice-roller select')).toBeNull();
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-dice-roller')?.textContent).toContain('Ada · W20: 17');
   });
 
   it('verdeckt auch auf dem DM-Tablet unentdeckte Orte und aktualisiert den Nebel live', async () => {

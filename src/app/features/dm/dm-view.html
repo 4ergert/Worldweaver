@@ -138,6 +138,13 @@
     }
   </div>
   @if (room(); as currentRoom) {
+    <div class="card">
+      <app-quest-journal [roomCode]="currentRoom.code" mode="dm" />
+    </div>
+    <div class="card">
+      <h2>Würfel</h2>
+      <app-dice-roller [roomCode]="currentRoom.code" mode="view" />
+    </div>
     <app-dm-characters [roomCode]="currentRoom.code" />
     <app-campaign-view [roomCode]="currentRoom.code" />
     <app-world-editor [roomCode]="currentRoom.code" />

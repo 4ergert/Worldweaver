@@ -1,0 +1,40 @@
+:host {
+  display: grid;
+  gap: 0.6rem;
+}
+
+p {
+  margin: 0;
+}
+
+select {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #b88d70;
+  border-radius: 0.25rem;
+  background: #171213;
+  color: #f3eadc;
+  font: inherit;
+}
+
+button {
+  justify-self: start;
+  border-color: #b98463;
+  background: #39201e;
+  color: #ffe2c4;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid #ffbd94;
+  outline-offset: 3px;
+}
+
+.result {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.error {
+  color: #ffb6a5;
+}

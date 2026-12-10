@@ -1,0 +1,60 @@
+<section aria-label="Questtagebuch">
+  <h2>Questtagebuch</h2>
+  @if (connection() === 'disconnected') {
+    <p role="status">Die Echtzeitverbindung ist unterbrochen; das Tagebuch kann veraltet sein.</p>
+    <button type="button" (click)="retry()">Erneut verbinden</button>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (connection() !== 'disconnected') {
+      <button type="button" (click)="reload()">Erneut laden</button>
+    }
+  }
+  @if (quests(); as currentQuests) {
+    @if (currentQuests.length === 0) {
+      <p>Noch keine Quests vorhanden.</p>
+    } @else {
+      <ul>
+        @for (quest of currentQuests; track quest.id) {
+          <li>
+            <strong>{{ quest.title }}</strong> · {{ quest.completed ? 'Abgeschlossen' : 'Offen' }}
+            @if (quest.description) {
+              <p class="description">{{ quest.description }}</p>
+            }
+            @if (quest.automatic) {
+              <small>Fortschritt automatisch</small>
+            } @else if (mode() === 'dm') {
+              @if (removingId() === quest.id) {
+                <p>Diese Quest wirklich löschen?</p>
+                <button type="button" (click)="remove(quest)" [disabled]="saving()">Ja, löschen</button>
+                <button type="button" (click)="removingId.set(null)" [disabled]="saving()">Abbrechen</button>
+              } @else {
+                <button type="button" (click)="edit(quest)" [disabled]="saving()" [attr.aria-label]="quest.title + ' bearbeiten'">Bearbeiten</button>
+                <button type="button" (click)="removingId.set(quest.id)" [disabled]="saving()" [attr.aria-label]="quest.title + ' löschen'">Löschen</button>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (mode() === 'dm') {
+      @if (editing()) {
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <label for="quest-title">Titel</label>
+          <input id="quest-title" formControlName="title" maxlength="100" required [readOnly]="saving()" />
+          <label for="quest-description">Beschreibung</label>
+          <textarea id="quest-description" formControlName="description" maxlength="1000" [readOnly]="saving()"></textarea>
+          <label><input type="checkbox" formControlName="completed" [attr.disabled]="saving() ? '' : null" /> Abgeschlossen</label>
+          <div>
+            <button type="submit" [disabled]="saving()">Quest speichern</button>
+            <button type="button" (click)="editing.set(false)" [disabled]="saving()">Abbrechen</button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" (click)="edit()" [disabled]="saving()">Quest hinzufügen</button>
+      }
+    }
+  } @else if (!error()) {
+    <p role="status">Questtagebuch wird geladen …</p>
+  }
+</section>

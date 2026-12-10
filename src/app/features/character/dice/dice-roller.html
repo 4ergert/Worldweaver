@@ -1,0 +1,30 @@
+@if (mode() === 'player') {
+  <p>Der letzte Wurf ist für alle in dieser Gruppe sichtbar.</p>
+  <label for="die-sides">Würfel wählen</label>
+  <select id="die-sides" [formControl]="selected" [attr.disabled]="saving() ? '' : null">
+    @for (die of dice; track die) {
+      <option [ngValue]="die">W{{ die }}</option>
+    }
+  </select>
+  <button type="button" (click)="roll()" [disabled]="saving() || !state()">Würfeln</button>
+}
+@if (connection() === 'connecting') {
+  <p role="status">Würfel werden verbunden …</p>
+} @else if (connection() === 'disconnected') {
+  <p role="status">Würfe werden nicht automatisch aktualisiert.</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (connection() === 'disconnected' || error()) {
+  <button type="button" (click)="retry()" [disabled]="saving()">Würfel erneut verbinden</button>
+}
+@if (state(); as current) {
+  <p class="result" aria-live="polite">
+    @if (current.roll; as result) {
+      Letzter Wurf: {{ result.playerName }} · W{{ result.sides }}: {{ result.value }}
+    } @else {
+      Noch kein Wurf in dieser Gruppe.
+    }
+  </p>
+}
