@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../core/auth.service';
+import { ForestForkService } from '../../core/forest-fork.service';
 import { forestWaypointList } from '../../core/forest-waypoints';
 import { GameRoomService } from '../../core/game-room.service';
 import { MapTokensService } from '../../core/map-tokens.service';
+import { NpcTokensService } from '../../core/npc-tokens.service';
 import { MembershipObserver, ParticipantsService } from '../../core/participants.service';
 import { WorldService } from '../../core/world.service';
 import { WorldDisplay } from './world-display';
@@ -18,6 +20,8 @@ describe('Weltkarte', () => {
   const participants = { watchMembership: vi.fn() };
   const worlds = { load: vi.fn(), watch: vi.fn() };
   const tokens = { load: vi.fn(), watch: vi.fn(), move: vi.fn() };
+  const npcs = { load: vi.fn(), watch: vi.fn(), move: vi.fn() };
+  const fork = { load: vi.fn(), watch: vi.fn(), select: vi.fn() };
   const firstRoom = { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' };
   const firstWorld = {
     roomId: 'c49048c2-c0e0-4b1f-adc0-e9192ac5454f',
@@ -41,6 +45,10 @@ describe('Weltkarte', () => {
     rooms.selectedWorldRoom.mockImplementation((groups: unknown[]) => groups[0] ?? null);
     worlds.load.mockResolvedValue(firstWorld);
     tokens.load.mockResolvedValue([]);
+    npcs.load.mockResolvedValue([]);
+    npcs.watch.mockResolvedValue(() => {});
+    fork.load.mockResolvedValue({ selectedPath: null, hints: [] });
+    fork.watch.mockResolvedValue(() => {});
     tokens.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
       observer.onChange();
       return () => {};
@@ -66,6 +74,8 @@ describe('Weltkarte', () => {
         { provide: ParticipantsService, useValue: participants },
         { provide: WorldService, useValue: worlds },
         { provide: MapTokensService, useValue: tokens },
+        { provide: NpcTokensService, useValue: npcs },
+        { provide: ForestForkService, useValue: fork },
       ],
     });
   });

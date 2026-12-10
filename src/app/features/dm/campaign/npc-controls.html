@@ -1,0 +1,21 @@
+<h3>{{ title() }}</h3>
+<p>Die Spielleitung kann sichtbare Figuren auf der jeweiligen Szenenkarte bewegen.</p>
+@if (connection() === 'disconnected') {
+  <p role="status">NSC-Änderungen werden nicht automatisch aktualisiert.</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+@if (connection() === 'disconnected' || error()) {
+  <button type="button" (click)="retry()" [disabled]="saving()">NSC erneut laden</button>
+}
+<ul>
+  @for (token of tokens(); track token.key) {
+    <li>
+      {{ token.name }} · {{ token.visible ? 'Sichtbar' : 'Verborgen' }}
+      <button type="button" (click)="setVisible(token, !token.visible)" [disabled]="saving()">
+        {{ token.name }} {{ token.visible ? 'ausblenden' : 'einblenden' }}
+      </button>
+    </li>
+  }
+</ul>

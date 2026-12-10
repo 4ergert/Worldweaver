@@ -1,16 +1,29 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
   OnDestroy,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
+import { forestPaths } from '../../../core/forest-fork.service';
 import { GameRoom } from '../../../core/game-room.service';
-import { MapToken, MapTokensService, TokenMap } from '../../../core/map-tokens.service';
+import { MapTokensService, TokenMap } from '../../../core/map-tokens.service';
+import { NpcTokensService } from '../../../core/npc-tokens.service';
 import { ParticipantConnection } from '../../../core/participants.service';
+import { ForestForkView } from '../forest-fork/forest-fork';
+
+interface DisplayToken {
+  kind: 'player' | 'npc';
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+}
 
 const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }> = {
   tavern: {
@@ -52,6 +65,7 @@ const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }>
 
 @Component({
   selector: 'app-token-map',
+  imports: [ForestForkView],
   templateUrl: './token-map.html',
   styleUrl: './token-map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,15 +77,29 @@ export class TokenMapView implements OnDestroy {
   readonly map = input.required<TokenMap>();
 
   private readonly service = inject(MapTokensService);
+  private readonly npcs = inject(NpcTokensService);
   private version = 0;
   private request = 0;
+  private npcRequest = 0;
   private stopWatching?: () => void;
-  private drag?: { pointerId: number; userId: string };
-  protected readonly tokens = signal<MapToken[]>([]);
+  private stopWatchingNpcs?: () => void;
+  private drag?: { pointerId: number; token: DisplayToken };
+  private readonly playerTokens = signal<DisplayToken[]>([]);
+  private readonly npcTokens = signal<DisplayToken[]>([]);
+  protected readonly tokens = computed(() => [...this.playerTokens(), ...this.npcTokens()]);
   protected readonly connection = signal<ParticipantConnection>('connecting');
+  protected readonly npcConnection = signal<ParticipantConnection>('connecting');
   protected readonly error = signal('');
+  protected readonly npcError = signal('');
   protected readonly saving = signal(false);
-  protected readonly preview = signal<{ userId: string; x: number; y: number } | null>(null);
+  protected readonly fork = viewChild(ForestForkView);
+  protected readonly forestPaths = forestPaths;
+  protected readonly preview = signal<{
+    kind: DisplayToken['kind'];
+    id: string;
+    x: number;
+    y: number;
+  } | null>(null);
 
   protected mapImage() {
     return mapImages[this.map()];
@@ -82,12 +110,20 @@ export class TokenMapView implements OnDestroy {
       const roomId = this.roomId();
       const map = this.map();
       const version = ++this.version;
-      untracked(() => void this.connect(roomId, map, version));
+      untracked(() => {
+        this.npcTokens.set([]);
+        this.npcError.set('');
+        void this.connect(roomId, map, version);
+        if (this.hasNpcs(map)) void this.connectNpcs(roomId, map, version);
+      });
       onCleanup(() => {
         this.version++;
         this.request++;
+        this.npcRequest++;
         this.stopWatching?.();
         this.stopWatching = undefined;
+        this.stopWatchingNpcs?.();
+        this.stopWatchingNpcs = undefined;
         this.drag = undefined;
         this.preview.set(null);
       });
@@ -95,7 +131,7 @@ export class TokenMapView implements OnDestroy {
   }
 
   private async connect(roomId: string, map: TokenMap, version: number): Promise<void> {
-    this.tokens.set([]);
+    this.playerTokens.set([]);
     this.error.set('');
     this.saving.set(false);
     this.connection.set('connecting');
@@ -118,50 +154,120 @@ export class TokenMapView implements OnDestroy {
   }
 
   private async refresh(roomId: string, map: TokenMap, version: number): Promise<void> {
+    if (version !== this.version) return;
     const request = ++this.request;
     try {
       const tokens = await this.service.load(roomId, map);
       if (version !== this.version || request !== this.request) return;
-      this.tokens.set(tokens);
+      this.playerTokens.set(
+        tokens.map((token) => ({
+          kind: 'player',
+          id: token.userId,
+          name: token.name,
+          x: token.x,
+          y: token.y,
+        })),
+      );
       this.error.set('');
     } catch (error) {
       if (version !== this.version || request !== this.request) return;
       console.error('Figuren konnten nicht geladen werden:', error);
-      this.tokens.set([]);
+      this.playerTokens.set([]);
       this.error.set('Die Figuren konnten nicht geladen werden. Bitte versuche es erneut.');
+    }
+  }
+
+  private async connectNpcs(roomId: string, map: TokenMap, version: number): Promise<void> {
+    this.npcTokens.set([]);
+    this.npcError.set('');
+    this.npcConnection.set('connecting');
+    try {
+      const stop = await this.npcs.watch(roomId, {
+        onChange: () => void this.refreshNpcs(roomId, map, version),
+        onConnection: (status) => {
+          if (version === this.version) this.npcConnection.set(status);
+        },
+      });
+      if (version !== this.version) stop();
+      else this.stopWatchingNpcs = stop;
+      if (version === this.version) await this.refreshNpcs(roomId, map, version);
+    } catch (error) {
+      if (version !== this.version) return;
+      console.error('NSC-Figuren konnten nicht verbunden werden:', error);
+      this.npcConnection.set('disconnected');
+      this.npcError.set('Die NSC-Figuren konnten nicht geladen werden. Bitte versuche es erneut.');
+    }
+  }
+
+  private async refreshNpcs(roomId: string, map: TokenMap, version: number): Promise<void> {
+    if (version !== this.version) return;
+    const request = ++this.npcRequest;
+    try {
+      const tokens = await this.npcs.load(roomId, map, true);
+      if (version !== this.version || request !== this.npcRequest) return;
+      this.npcTokens.set(
+        tokens.map((token) => ({
+          kind: 'npc',
+          id: token.key,
+          name: token.name,
+          x: token.x,
+          y: token.y,
+        })),
+      );
+      this.npcError.set('');
+    } catch (error) {
+      if (version !== this.version || request !== this.npcRequest) return;
+      console.error('NSC-Figuren konnten nicht geladen werden:', error);
+      this.npcTokens.set([]);
+      this.npcError.set('Die NSC-Figuren konnten nicht geladen werden. Bitte versuche es erneut.');
     }
   }
 
   protected retry(): void {
     this.stopWatching?.();
     this.stopWatching = undefined;
+    this.stopWatchingNpcs?.();
+    this.stopWatchingNpcs = undefined;
     const version = ++this.version;
     this.request++;
+    this.npcRequest++;
     void this.connect(this.roomId(), this.map(), version);
+    if (this.hasNpcs(this.map())) void this.connectNpcs(this.roomId(), this.map(), version);
   }
 
-  protected canMove(token: MapToken): boolean {
-    return this.room().role === 'dm' || token.userId === this.userId();
+  protected hasNpcs(map: TokenMap): boolean {
+    return map === 'tavern' || map === 'forest_encounter';
   }
 
-  protected color(userId: string): string {
-    const index = this.tokens().findIndex((token) => token.userId === userId);
+  protected canMove(token: DisplayToken): boolean {
+    return this.room().role === 'dm' || (token.kind === 'player' && token.id === this.userId());
+  }
+
+  protected color(token: DisplayToken): string {
+    if (token.kind === 'npc')
+      return this.map() === 'forest_encounter' ? 'hsl(278 46% 70%)' : 'hsl(190 45% 70%)';
+    const index = this.playerTokens().findIndex((player) => player.id === token.id);
     return `hsl(${Math.round((index * 137.508 + 40) % 360)} 55% 70%)`;
   }
 
-  protected position(token: MapToken): { x: number; y: number } {
-    const preview = this.preview();
-    return preview?.userId === token.userId ? preview : token;
+  protected symbol(token: DisplayToken): string {
+    const number = token.kind === 'npc' ? token.name.match(/\s(\d+)$/)?.[1] : undefined;
+    return token.name.charAt(0).toUpperCase() + (number ?? '');
   }
 
-  protected startDrag(event: PointerEvent, token: MapToken): void {
+  protected position(token: DisplayToken): { x: number; y: number } {
+    const preview = this.preview();
+    return preview?.kind === token.kind && preview.id === token.id ? preview : token;
+  }
+
+  protected startDrag(event: PointerEvent, token: DisplayToken): void {
     if (!this.canMove(token) || this.saving() || !event.isPrimary || event.button !== 0) return;
     const element = event.currentTarget;
     if (!(element instanceof HTMLElement)) return;
     event.preventDefault();
     element.setPointerCapture(event.pointerId);
-    this.drag = { pointerId: event.pointerId, userId: token.userId };
-    this.preview.set({ userId: token.userId, x: token.x, y: token.y });
+    this.drag = { pointerId: event.pointerId, token };
+    this.preview.set({ kind: token.kind, id: token.id, x: token.x, y: token.y });
   }
 
   protected dragTo(event: PointerEvent, mapElement: HTMLElement): void {
@@ -169,7 +275,8 @@ export class TokenMapView implements OnDestroy {
     const rect = mapElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     this.preview.set({
-      userId: this.drag.userId,
+      kind: this.drag.token.kind,
+      id: this.drag.token.id,
       x: this.clamp(((event.clientX - rect.left) / rect.width) * 100),
       y: this.clamp(((event.clientY - rect.top) / rect.height) * 100),
     });
@@ -179,8 +286,9 @@ export class TokenMapView implements OnDestroy {
     if (!this.drag || this.drag.pointerId !== event.pointerId) return;
     this.dragTo(event, mapElement);
     const position = this.preview();
+    const token = this.drag.token;
     this.drag = undefined;
-    if (position) void this.save(position.userId, position.x, position.y);
+    if (position) void this.save(token, position.x, position.y);
   }
 
   protected cancelDrag(event: PointerEvent): void {
@@ -189,7 +297,7 @@ export class TokenMapView implements OnDestroy {
     this.preview.set(null);
   }
 
-  protected moveWithKey(event: KeyboardEvent, token: MapToken): void {
+  protected moveWithKey(event: KeyboardEvent, token: DisplayToken): void {
     if (!this.canMove(token) || this.saving()) return;
     const direction: Record<string, [number, number]> = {
       ArrowLeft: [-1, 0],
@@ -202,7 +310,7 @@ export class TokenMapView implements OnDestroy {
     event.preventDefault();
     const step = event.shiftKey ? 5 : 1;
     void this.save(
-      token.userId,
+      token,
       this.clamp(token.x + delta[0] * step),
       this.clamp(token.y + delta[1] * step),
     );
@@ -212,17 +320,23 @@ export class TokenMapView implements OnDestroy {
     return Math.max(5, Math.min(95, Math.round(value * 10) / 10));
   }
 
-  private async save(userId: string, x: number, y: number): Promise<void> {
+  private async save(token: DisplayToken, x: number, y: number): Promise<void> {
     const version = this.version;
     const roomId = this.roomId();
     const map = this.map();
-    this.request++;
+    if (token.kind === 'npc') this.npcRequest++;
+    else this.request++;
     this.saving.set(true);
     this.error.set('');
     try {
-      await this.service.move(this.room().code, map, userId, x, y);
+      if (token.kind === 'npc') {
+        await this.npcs.move(this.room().code, map, token.id, x, y);
+      } else {
+        await this.service.move(this.room().code, map, token.id, x, y);
+      }
       if (version !== this.version) return;
-      await this.refresh(roomId, map, version);
+      if (token.kind === 'npc') await this.refreshNpcs(roomId, map, version);
+      else await this.refresh(roomId, map, version);
     } catch (error) {
       if (version !== this.version) return;
       console.error('Figur konnte nicht bewegt werden:', error);
@@ -240,6 +354,8 @@ export class TokenMapView implements OnDestroy {
   ngOnDestroy(): void {
     this.version++;
     this.request++;
+    this.npcRequest++;
     this.stopWatching?.();
+    this.stopWatchingNpcs?.();
   }
 }

@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { GameRoomService } from './core/game-room.service';
 import { WorldService } from './core/world.service';
 import { CampaignService } from './core/campaign.service';
+import { NpcTokensService } from './core/npc-tokens.service';
 import {
   MembershipObserver,
   ParticipantObserver,
@@ -31,6 +32,7 @@ describe('Spielraum-Ansichten', () => {
   };
   const worlds = { load: vi.fn(), save: vi.fn(), watch: vi.fn() };
   const campaign = { load: vi.fn(), move: vi.fn() };
+  const npcs = { load: vi.fn(), watch: vi.fn(), setVisible: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -48,6 +50,8 @@ describe('Spielraum-Ansichten', () => {
     });
     worlds.watch.mockResolvedValue(() => {});
     campaign.load.mockResolvedValue({ scene: 'tavern', notes: 'Mara bittet um Hilfe.' });
+    npcs.load.mockResolvedValue([]);
+    npcs.watch.mockResolvedValue(() => {});
     participants.watch.mockImplementation(async (_code: string, observer: ParticipantObserver) => {
       observer.onConnection('connected');
       observer.onParticipants([]);
@@ -80,6 +84,7 @@ describe('Spielraum-Ansichten', () => {
         { provide: ParticipantsService, useValue: participants },
         { provide: WorldService, useValue: worlds },
         { provide: CampaignService, useValue: campaign },
+        { provide: NpcTokensService, useValue: npcs },
       ],
     });
   });

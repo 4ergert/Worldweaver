@@ -46,6 +46,23 @@
       </button>
     </div>
     <p>Die Auswahl wird für die Gruppe gespeichert und auf verbundenen Geräten angezeigt.</p>
+    @if (roomId(); as selectedRoomId) {
+      <app-npc-controls
+        [roomCode]="roomCode()"
+        [roomId]="selectedRoomId"
+        map="tavern"
+        title="Tavernenfiguren"
+      />
+      <app-npc-controls
+        [roomCode]="roomCode()"
+        [roomId]="selectedRoomId"
+        map="forest_encounter"
+        title="Schattenwesen"
+      />
+      @if (current.scene === 'forest_fork') {
+        <app-forest-fork [roomCode]="roomCode()" [roomId]="selectedRoomId" mode="dm" />
+      }
+    }
     <h3>Waldnebel</h3>
     <p>Nur für die Spielleitung: vollständige Karte und Freigabe der Bereiche für die Gruppe.</p>
     <div class="forest-overview">

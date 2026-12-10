@@ -16,6 +16,7 @@ img {
 
 .token {
   position: absolute;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: clamp(2rem, 4vw, 3rem);
@@ -50,7 +51,38 @@ img {
 .token:focus-visible {
   outline: 3px solid white;
   outline-offset: 4px;
+  z-index: 3;
+}
+
+.path-marker {
+  position: absolute;
   z-index: 1;
+  width: clamp(2.2rem, 4vw, 3rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #f4d18c;
+  border-radius: 50%;
+  background: #261e17;
+  color: #fff3da;
+  font: bold 1.1rem Georgia, serif;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.path-marker.selected {
+  background: #89602c;
+  box-shadow: 0 0 0 3px #fff3da, 0 0 1rem #ffce75;
+}
+
+.path-marker:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+  z-index: 3;
+}
+
+.path-marker:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .token-name {

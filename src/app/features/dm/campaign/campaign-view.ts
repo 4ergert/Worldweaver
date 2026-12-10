@@ -16,6 +16,8 @@ import {
   SharedMapView,
   WorldService,
 } from '../../../core/world.service';
+import { NpcControls } from './npc-controls';
+import { ForestForkView } from '../../world-display/forest-fork/forest-fork';
 
 const sceneTitles: Record<CampaignScene, string> = {
   tavern: 'Die kleine Taverne',
@@ -30,6 +32,7 @@ const sceneTitles: Record<CampaignScene, string> = {
 
 @Component({
   selector: 'app-campaign-view',
+  imports: [NpcControls, ForestForkView],
   templateUrl: './campaign-view.html',
   styleUrl: './campaign-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +46,7 @@ export class CampaignView implements OnDestroy {
   private destroyed = false;
   private stopWatching?: () => void;
   protected readonly scene = signal<DmScene | null>(null);
+  protected readonly roomId = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly moving = signal(false);
   protected readonly viewSaving = signal(false);
@@ -80,6 +84,7 @@ export class CampaignView implements OnDestroy {
     this.stopWatching?.();
     this.stopWatching = undefined;
     this.scene.set(null);
+    this.roomId.set(null);
     this.loading.set(true);
     this.moving.set(false);
     this.viewSaving.set(false);
@@ -118,6 +123,7 @@ export class CampaignView implements OnDestroy {
       const [scene, world] = await Promise.all([this.campaign.load(code), this.worlds.load(code)]);
       if (this.destroyed || version !== this.version || request !== this.request) return;
       this.scene.set(scene);
+      this.roomId.set(world.roomId);
       this.sharedView.set(world.sharedMapView);
       this.revealedWaypoints.set(world.revealedWaypoints);
       this.error.set('');
@@ -125,6 +131,7 @@ export class CampaignView implements OnDestroy {
       if (this.destroyed || version !== this.version || request !== this.request) return;
       console.error('Kampagnenszene konnte nicht geladen werden:', error);
       this.scene.set(null);
+      this.roomId.set(null);
       this.sharedView.set(null);
       this.revealedWaypoints.set([]);
       this.error.set('Die Kampagnenszene konnte nicht geladen werden. Bitte versuche es erneut.');

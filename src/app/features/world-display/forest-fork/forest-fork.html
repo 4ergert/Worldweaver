@@ -1,0 +1,56 @@
+<section class="fork-controls" aria-label="Weggabelung">
+  <h3>{{ mode() === 'dm' ? 'Weggabelung · Hinweise' : 'Die drei Wege' }}</h3>
+  @if (connection() === 'connecting') {
+    <p role="status">Weggabelung wird verbunden …</p>
+  }
+  @if (connection() === 'disconnected') {
+    <p role="status">Änderungen an der Weggabelung werden nicht automatisch aktualisiert.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (connection() === 'disconnected' || error()) {
+    <button type="button" (click)="retry()" [disabled]="saving()">Weggabelung erneut laden</button>
+  }
+  @if (state(); as fork) {
+    <p aria-live="polite">
+      Gemeinsame Wahl: {{ fork.selectedPath ? name(fork.selectedPath) : 'Noch kein Weg gewählt' }}
+    </p>
+    @if (mode() === 'dm') {
+      <p>Gib Hinweise einzeln für die Gruppe frei oder verberge sie wieder.</p>
+      <ul>
+        @for (path of paths; track path.id) {
+          <li>
+            {{ path.name }} · {{ hasHint(path.id) ? 'Sichtbar' : 'Verborgen' }}
+            <button
+              type="button"
+              (click)="setHint(path.id, !hasHint(path.id))"
+              [disabled]="saving()"
+            >
+              Hinweis {{ path.name }} {{ hasHint(path.id) ? 'verbergen' : 'freigeben' }}
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Alle können einen Weg auf der Karte wählen. Die letzte Wahl gilt für die ganze Gruppe.</p>
+      <ol>
+        @for (path of paths; track path.id) {
+          <li>{{ path.name }}</li>
+        }
+      </ol>
+      @if (fork.hints.length) {
+        <h4>Entdeckte Hinweise</h4>
+        <ul>
+          @for (hint of fork.hints; track hint.path) {
+            <li>
+              <strong>{{ name(hint.path) }}:</strong> {{ hint.text }}
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Noch keine Hinweise aufgedeckt.</p>
+      }
+    }
+  }
+</section>

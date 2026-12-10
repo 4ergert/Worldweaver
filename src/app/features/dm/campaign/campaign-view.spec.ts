@@ -1,10 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { CampaignService } from '../../../core/campaign.service';
+import { ForestForkService } from '../../../core/forest-fork.service';
 import { WorldService } from '../../../core/world.service';
+import { NpcTokensService } from '../../../core/npc-tokens.service';
 import { CampaignView } from './campaign-view';
 
 describe('Kampagnensteuerung', () => {
   const campaign = { load: vi.fn(), move: vi.fn() };
+  const npcs = { load: vi.fn(), watch: vi.fn(), setVisible: vi.fn() };
+  const forkService = { load: vi.fn(), watch: vi.fn(), setHintVisible: vi.fn() };
   const worlds = {
     load: vi.fn(),
     watch: vi.fn(),
@@ -25,6 +29,10 @@ describe('Kampagnensteuerung', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     campaign.load.mockResolvedValue(tavern);
+    npcs.load.mockResolvedValue([]);
+    npcs.watch.mockResolvedValue(() => {});
+    forkService.load.mockResolvedValue({ selectedPath: null, hints: [] });
+    forkService.watch.mockResolvedValue(() => {});
     worlds.load.mockResolvedValue(defaultWorld);
     worlds.watch.mockResolvedValue(() => {});
     TestBed.configureTestingModule({
@@ -32,8 +40,22 @@ describe('Kampagnensteuerung', () => {
       providers: [
         { provide: CampaignService, useValue: campaign },
         { provide: WorldService, useValue: worlds },
+        { provide: NpcTokensService, useValue: npcs },
+        { provide: ForestForkService, useValue: forkService },
       ],
     });
+  });
+
+  it('zeigt die Hinweissteuerung bei der Weggabelung', async () => {
+    campaign.load.mockResolvedValue(fork);
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Hinweis Breiter Weg freigeben');
+    });
+    expect(forkService.load).toHaveBeenCalledWith('A1B2C3D4E5');
   });
 
   it('zeigt die vollständige DM-Karte und deckt einen Bereich für die Gruppe auf', async () => {

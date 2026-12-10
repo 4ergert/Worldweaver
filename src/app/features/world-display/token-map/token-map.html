@@ -15,10 +15,36 @@
     <button type="button" (click)="retry()">Figuren erneut laden</button>
   }
 }
+@if (hasNpcs(map()) && npcConnection() === 'disconnected') {
+  <p role="status">NSC-Änderungen werden nicht automatisch aktualisiert.</p>
+  <button type="button" (click)="retry()">NSC erneut verbinden</button>
+}
+@if (npcError()) {
+  <p class="error" role="alert">{{ npcError() }}</p>
+  @if (npcConnection() !== 'disconnected') {
+    <button type="button" (click)="retry()">NSC erneut laden</button>
+  }
+}
 <figure class="map">
   <div class="map-surface" #surface>
     <img [src]="mapImage().src" [alt]="mapImage().alt" />
-    @for (token of tokens(); track token.userId) {
+    @if (map() === 'forest_fork') {
+      @for (path of forestPaths; track path.id; let index = $index) {
+        <button
+          class="path-marker"
+          type="button"
+          [class.selected]="fork()?.state()?.selectedPath === path.id"
+          [style.left.%]="path.x"
+          [style.top.%]="path.y"
+          [disabled]="!fork()?.state() || fork()?.saving()"
+          [attr.aria-label]="path.name + ' wählen'"
+          [attr.aria-pressed]="fork()?.state()?.selectedPath === path.id"
+          [attr.title]="path.name"
+          (click)="fork()?.choose(path.id)"
+        >{{ index + 1 }}</button>
+      }
+    }
+    @for (token of tokens(); track token.kind + ':' + token.id) {
       <button
         class="token"
         type="button"
@@ -26,9 +52,11 @@
         [disabled]="!canMove(token)"
         [style.left.%]="position(token).x"
         [style.top.%]="position(token).y"
-        [style.--token-color]="color(token.userId)"
+        [style.--token-color]="color(token)"
         [attr.aria-label]="
-          token.name + (canMove(token) ? ' – Figur bewegen mit den Pfeiltasten' : ' – Figur')
+          token.name +
+          (token.kind === 'npc' ? ' – NSC' : ' – Figur') +
+          (canMove(token) ? ' bewegen mit den Pfeiltasten' : '')
         "
         [attr.title]="token.name"
         (pointerdown)="startDrag($event, token)"
@@ -37,10 +65,13 @@
         (pointercancel)="cancelDrag($event)"
         (keydown)="moveWithKey($event, token)"
       >
-        <span class="token-icon" aria-hidden="true">{{ token.name.charAt(0).toUpperCase() }}</span>
+        <span class="token-icon" aria-hidden="true">{{ symbol(token) }}</span>
         <span class="token-name" aria-hidden="true">{{ token.name }}</span>
       </button>
     }
   </div>
   <figcaption>{{ mapImage().caption }}</figcaption>
 </figure>
+@if (map() === 'forest_fork') {
+  <app-forest-fork [roomCode]="room().code" [roomId]="roomId()" mode="map" />
+}
