@@ -8,6 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
+import { forestWaypointList, forestWaypoints, ForestWaypointId } from '../../core/forest-waypoints';
 import { GameRoom, GameRoomService } from '../../core/game-room.service';
 import { TokenMap } from '../../core/map-tokens.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
@@ -23,22 +24,6 @@ const locationNames: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>
   glow_mushrooms: 'Glühpilzlichtung',
 };
 
-interface MapPoint {
-  x: number;
-  y: number;
-}
-
-const forestMapPoints: Record<CampaignScene, MapPoint> = {
-  tavern: { x: 15.4, y: 80.5 },
-  forest_edge: { x: 24, y: 55.7 },
-  forest_encounter: { x: 39, y: 44 },
-  forest_fork: { x: 55.3, y: 52.7 },
-  owl_bridge: { x: 65.1, y: 39.8 },
-  baba_yaga_hut: { x: 78.1, y: 25.4 },
-  glow_mushrooms: { x: 92.1, y: 15.1 },
-  campaign_ending: { x: 15.4, y: 80.5 },
-};
-
 const sceneMaps: Partial<Record<CampaignScene, TokenMap>> = {
   tavern: 'tavern',
   campaign_ending: 'tavern',
@@ -49,16 +34,6 @@ const sceneMaps: Partial<Record<CampaignScene, TokenMap>> = {
   baba_yaga_hut: 'hut',
   glow_mushrooms: 'glow_mushrooms',
 };
-
-const waypoints: ReadonlyArray<{ scene: CampaignScene; name: string }> = [
-  { scene: 'tavern', name: 'Taverne' },
-  { scene: 'forest_edge', name: 'Spuren am Waldrand' },
-  { scene: 'forest_encounter', name: 'Begegnung mit den Schatten' },
-  { scene: 'forest_fork', name: 'Die Weggabelung' },
-  { scene: 'owl_bridge', name: 'Die Steinbrücke' },
-  { scene: 'baba_yaga_hut', name: 'Baba Jagas Haus' },
-  { scene: 'glow_mushrooms', name: 'Die Glühpilze' },
-];
 
 @Component({
   selector: 'app-world-display',
@@ -88,7 +63,7 @@ export class WorldDisplay implements OnDestroy {
   protected readonly selectionError = signal('');
   protected readonly worldConnection = signal<ParticipantConnection>('connecting');
   protected readonly mapView = signal<'region' | 'detail'>('region');
-  protected readonly waypoints = waypoints;
+  protected readonly waypoints = forestWaypointList;
 
   protected currentUserId(): string {
     return this.auth.user()?.id ?? '';
@@ -98,8 +73,12 @@ export class WorldDisplay implements OnDestroy {
     return scene === 'tavern' || scene === 'campaign_ending' ? startLocation : locationNames[scene];
   }
 
-  protected mapPoint(scene: CampaignScene): MapPoint {
-    return forestMapPoints[scene];
+  protected waypointId(scene: CampaignScene): ForestWaypointId {
+    return scene === 'campaign_ending' ? 'tavern' : scene;
+  }
+
+  protected mapPoint(scene: CampaignScene): { x: number; y: number } {
+    return forestWaypoints[this.waypointId(scene)];
   }
 
   protected sceneMap(scene: CampaignScene): TokenMap | undefined {

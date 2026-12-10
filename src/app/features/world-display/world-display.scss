@@ -44,6 +44,15 @@ select {
   border-radius: 0.35rem;
 }
 
+.forest-fog {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
 .map-marker {
   position: absolute;
   width: clamp(1.25rem, 3.5vw, 2rem);

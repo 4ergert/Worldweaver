@@ -7,3 +7,35 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.forest-overview {
+  position: relative;
+}
+
+.forest-overview img {
+  display: block;
+  width: 100%;
+  border-radius: 0.35rem;
+}
+
+.waypoint-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  aspect-ratio: 1;
+  border: 2px solid #fff1ca;
+  border-radius: 50%;
+  background: #6d281f;
+  color: white;
+  font-weight: bold;
+  transform: translate(-50%, -50%);
+}
+
+.fog-waypoints li {
+  margin-block: 0.5rem;
+}
+
+.fog-waypoints li > span {
+  margin-right: 0.75rem;
+}

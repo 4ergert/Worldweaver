@@ -72,24 +72,95 @@
         />
       }
     } @else {
-      <p>Der Marker zeigt den aktuellen Ort der Gruppe auf dem Weg durch den Düsterwald.</p>
+      <p>Die Spielleitung deckt die Orte im Nebel nach und nach auf.</p>
       @let point = mapPoint(currentWorld.campaignScene);
       <figure class="map forest-map">
         <div class="forest-map-visual">
           <img
             src="maps/duesterwald-2-5d.png"
-            alt="2,5D-Übersicht des Düsterwalds von der Taverne über Waldwege und Steinbrücke bis zur Hütte und Glühpilzlichtung"
+            alt="Waldübersicht mit aufgedeckten und verdeckten Bereichen"
           />
-          <span
-            class="map-marker"
-            [style.left.%]="point.x"
-            [style.top.%]="point.y"
-            [attr.aria-label]="
-              'Aktueller Standort: ' +
-              currentLocation(currentWorld.campaignScene, currentWorld.startLocation)
-            "
-            [attr.title]="currentLocation(currentWorld.campaignScene, currentWorld.startLocation)"
-          ></span>
+          <svg
+            class="forest-fog"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <radialGradient id="forest-fog-area">
+                <stop offset="65%" stop-color="white" />
+                <stop offset="100%" stop-color="white" stop-opacity="0" />
+              </radialGradient>
+              <filter
+                id="forest-fog-edge"
+                x="0"
+                y="0"
+                width="100"
+                height="100"
+                filterUnits="userSpaceOnUse"
+              >
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.16 0.12"
+                  numOctaves="3"
+                  seed="11"
+                  result="noise"
+                />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="noise"
+                  scale="2.5"
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                />
+              </filter>
+              <mask id="forest-fog-mask">
+                <rect width="100" height="100" fill="black" />
+                <g filter="url(#forest-fog-edge)">
+                  @for (waypoint of waypoints; track waypoint.id) {
+                    @if (!currentWorld.revealedWaypoints.includes(waypoint.id)) {
+                      <ellipse
+                        [attr.cx]="waypoint.x"
+                        [attr.cy]="waypoint.y"
+                        rx="12"
+                        ry="18"
+                        fill="url(#forest-fog-area)"
+                      />
+                    }
+                  }
+                </g>
+              </mask>
+              <filter id="forest-fog-clouds" x="0" y="0" width="100%" height="100%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.045 0.075"
+                  numOctaves="5"
+                  seed="7"
+                  stitchTiles="stitch"
+                />
+                <feColorMatrix
+                  type="matrix"
+                  values="0.23 0.23 0.23 0 0.16  0.23 0.23 0.23 0 0.20  0.23 0.23 0.23 0 0.19  0 0 0 0 0.90"
+                />
+              </filter>
+            </defs>
+            <g mask="url(#forest-fog-mask)">
+              <rect width="100" height="100" fill="#697975" />
+              <rect width="100" height="100" filter="url(#forest-fog-clouds)" />
+            </g>
+          </svg>
+          @if (currentWorld.revealedWaypoints.includes(waypointId(currentWorld.campaignScene))) {
+            <span
+              class="map-marker"
+              [style.left.%]="point.x"
+              [style.top.%]="point.y"
+              [attr.aria-label]="
+                'Aktueller Standort: ' +
+                currentLocation(currentWorld.campaignScene, currentWorld.startLocation)
+              "
+              [attr.title]="currentLocation(currentWorld.campaignScene, currentWorld.startLocation)"
+            ></span>
+          }
         </div>
         <figcaption>
           Düsterwald · Aktueller Ort:
@@ -98,16 +169,18 @@
       </figure>
       <h3>Wegpunkte</h3>
       <ol class="waypoints">
-        @for (waypoint of waypoints; track waypoint.scene) {
+        @for (waypoint of waypoints; track waypoint.id) {
           <li
             [attr.aria-current]="
-              waypoint.scene === currentWorld.campaignScene ||
-              (waypoint.scene === 'tavern' && currentWorld.campaignScene === 'campaign_ending')
+              currentWorld.revealedWaypoints.includes(waypoint.id) &&
+              waypoint.id === waypointId(currentWorld.campaignScene)
                 ? 'location'
                 : null
             "
           >
-            {{ waypoint.name }}
+            {{
+              currentWorld.revealedWaypoints.includes(waypoint.id) ? waypoint.name : 'Unentdeckt'
+            }}
           </li>
         }
       </ol>

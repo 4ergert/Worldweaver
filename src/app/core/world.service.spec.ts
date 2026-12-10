@@ -12,6 +12,7 @@ describe('WorldService', () => {
     campaignScene: 'tavern',
     sharedMapView: 'detail',
     sharedMapViewVersion: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b',
+    revealedWaypoints: ['tavern'],
   };
   const rpc = vi.fn();
   const setAuth = vi.fn();
@@ -36,6 +37,38 @@ describe('WorldService', () => {
         },
       ],
     });
+  });
+
+  it('gibt einen Wegpunkt über die geschützte Funktion frei und prüft Weltdaten', async () => {
+    const service = TestBed.inject(WorldService);
+    await service.revealForestWaypoint('A1B2C3D4E5', 'forest_edge');
+    expect(rpc).toHaveBeenCalledWith('reveal_forest_waypoint', {
+      room_code: 'A1B2C3D4E5',
+      target_waypoint: 'forest_edge',
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: new Error('access denied') });
+    await expect(service.revealForestWaypoint('A1B2C3D4E5', 'owl_bridge')).rejects.toThrow(
+      'access denied',
+    );
+    for (const revealedWaypoints of [['tavern', 'invalid'], null]) {
+      rpc.mockResolvedValueOnce({ data: { ...world, revealedWaypoints }, error: null });
+      await expect(service.load('A1B2C3D4E5')).rejects.toThrow('Ungültige Weltdaten');
+    }
+  });
+
+  it('deckt auch die Taverne zu und akzeptiert eine vollständig verdeckte Karte', async () => {
+    const service = TestBed.inject(WorldService);
+    await service.coverForestWaypoint('A1B2C3D4E5', 'tavern');
+    expect(rpc).toHaveBeenCalledWith('cover_forest_waypoint', {
+      room_code: 'A1B2C3D4E5',
+      target_waypoint: 'tavern',
+    });
+    rpc.mockResolvedValueOnce({ data: { ...world, revealedWaypoints: [] }, error: null });
+    await expect(service.load('A1B2C3D4E5')).resolves.toMatchObject({ revealedWaypoints: [] });
+    rpc.mockResolvedValueOnce({ data: null, error: new Error('access denied') });
+    await expect(service.coverForestWaypoint('A1B2C3D4E5', 'tavern')).rejects.toThrow(
+      'access denied',
+    );
   });
 
   it('speichert die gemeinsame Ansicht über die geschützte Funktion und meldet Fehler', async () => {

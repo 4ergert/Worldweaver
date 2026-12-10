@@ -5,7 +5,14 @@ import { CampaignView } from './campaign-view';
 
 describe('Kampagnensteuerung', () => {
   const campaign = { load: vi.fn(), move: vi.fn() };
-  const worlds = { load: vi.fn(), watch: vi.fn(), setSharedMapView: vi.fn() };
+  const worlds = {
+    load: vi.fn(),
+    watch: vi.fn(),
+    setSharedMapView: vi.fn(),
+    revealForestWaypoint: vi.fn(),
+    coverForestWaypoint: vi.fn(),
+  };
+  const defaultWorld = { roomId: 'room-1', sharedMapView: 'detail', revealedWaypoints: ['tavern'] };
   const tavern = { scene: 'tavern', notes: 'Mara bittet um Hilfe.' };
   const forest = { scene: 'forest_edge', notes: 'Spuren führen in den Wald.' };
   const encounter = { scene: 'forest_encounter', notes: 'Drei Schattenwesen greifen an.' };
@@ -18,7 +25,7 @@ describe('Kampagnensteuerung', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     campaign.load.mockResolvedValue(tavern);
-    worlds.load.mockResolvedValue({ roomId: 'room-1', sharedMapView: 'detail' });
+    worlds.load.mockResolvedValue(defaultWorld);
     worlds.watch.mockResolvedValue(() => {});
     TestBed.configureTestingModule({
       imports: [CampaignView],
@@ -27,6 +34,124 @@ describe('Kampagnensteuerung', () => {
         { provide: WorldService, useValue: worlds },
       ],
     });
+  });
+
+  it('zeigt die vollständige DM-Karte und deckt einen Bereich für die Gruppe auf', async () => {
+    worlds.revealForestWaypoint.mockResolvedValue(undefined);
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.waypoint-marker')).toHaveLength(7);
+    });
+    expect(fixture.nativeElement.querySelector('.forest-overview img')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.fog-waypoints button')).toHaveLength(7);
+    worlds.load.mockResolvedValue({
+      ...defaultWorld,
+      revealedWaypoints: ['tavern', 'forest_edge'],
+    });
+    fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].textContent,
+      ).toContain('zudecken');
+    });
+    expect(worlds.revealForestWaypoint).toHaveBeenCalledWith('A1B2C3D4E5', 'forest_edge');
+    worlds.revealForestWaypoint.mockRejectedValue(new Error('access denied'));
+    fixture.nativeElement.querySelectorAll('.fog-waypoints button')[2].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Kartenbereich konnte nicht geändert');
+    });
+    expect(
+      fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].textContent,
+    ).toContain('zudecken');
+  });
+
+  it('deckt einen Ort wieder zu und meldet Fehler, ohne den Stand vorzutäuschen', async () => {
+    worlds.coverForestWaypoint.mockResolvedValue(undefined);
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.fog-waypoints button')?.textContent).toContain(
+        'Taverne zudecken',
+      );
+    });
+    worlds.load.mockResolvedValue({ ...defaultWorld, revealedWaypoints: [] });
+    fixture.nativeElement.querySelector('.fog-waypoints button').click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.fog-waypoints button').textContent).toContain(
+        'Taverne aufdecken',
+      );
+    });
+    expect(worlds.coverForestWaypoint).toHaveBeenCalledWith('A1B2C3D4E5', 'tavern');
+
+    worlds.load.mockResolvedValue({ ...defaultWorld, revealedWaypoints: ['forest_edge'] });
+    worlds.revealForestWaypoint.mockResolvedValue(undefined);
+    fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].textContent,
+      ).toContain('zudecken');
+    });
+    worlds.coverForestWaypoint.mockRejectedValue(new Error('access denied'));
+    fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Kartenbereich konnte nicht geändert');
+    });
+    expect(
+      fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].textContent,
+    ).toContain('zudecken');
+  });
+
+  it('verwirft eine verspätete Freigabe nach Gruppenwechsel', async () => {
+    let finish: (() => void) | undefined;
+    worlds.revealForestWaypoint.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    worlds.load.mockImplementation(async (code: string) =>
+      code === 'A1B2C3D4E5'
+        ? defaultWorld
+        : { ...defaultWorld, roomId: 'room-2', revealedWaypoints: ['tavern', 'owl_bridge'] },
+    );
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].textContent,
+      ).toContain('aufdecken');
+    });
+    fixture.nativeElement.querySelectorAll('.fog-waypoints button')[1].click();
+    fixture.componentRef.setInput('roomCode', 'F1E2D3C4B5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelectorAll('.fog-waypoints button')[4].textContent,
+      ).toContain('zudecken');
+    });
+    finish?.();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.fog-waypoints button')).toHaveLength(7);
+    expect(fixture.nativeElement.querySelectorAll('.fog-waypoints li')[4].textContent).toContain(
+      'Aufgedeckt',
+    );
+    expect(fixture.nativeElement.querySelectorAll('.fog-waypoints li')[1].textContent).toContain(
+      'aufdecken',
+    );
   });
 
   it('speichert die gemeinsame Ansicht und meldet Fehler', async () => {
@@ -38,7 +163,7 @@ describe('Kampagnensteuerung', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Aktuell: Aktueller Ort');
     });
-    worlds.load.mockResolvedValue({ roomId: 'room-1', sharedMapView: 'region' });
+    worlds.load.mockResolvedValue({ ...defaultWorld, sharedMapView: 'region' });
     const buttons = fixture.nativeElement
       .querySelectorAll('.scene-actions')[1]
       .querySelectorAll('button');

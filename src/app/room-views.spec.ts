@@ -44,6 +44,7 @@ describe('Spielraum-Ansichten', () => {
       campaignScene: 'tavern',
       sharedMapView: 'detail',
       sharedMapViewVersion: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b',
+      revealedWaypoints: ['tavern'],
     });
     worlds.watch.mockResolvedValue(() => {});
     campaign.load.mockResolvedValue({ scene: 'tavern', notes: 'Mara bittet um Hilfe.' });

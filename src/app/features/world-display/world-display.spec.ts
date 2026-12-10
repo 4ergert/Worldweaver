@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../core/auth.service';
+import { forestWaypointList } from '../../core/forest-waypoints';
 import { GameRoomService } from '../../core/game-room.service';
 import { MapTokensService } from '../../core/map-tokens.service';
 import { MembershipObserver, ParticipantsService } from '../../core/participants.service';
@@ -26,6 +27,7 @@ describe('Weltkarte', () => {
     campaignScene: 'tavern',
     sharedMapView: 'detail',
     sharedMapViewVersion: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b',
+    revealedWaypoints: forestWaypointList.map((waypoint) => waypoint.id),
   };
 
   beforeEach(() => {
@@ -66,6 +68,131 @@ describe('Weltkarte', () => {
         { provide: MapTokensService, useValue: tokens },
       ],
     });
+  });
+
+  it('verdeckt auch auf dem DM-Tablet unentdeckte Orte und aktualisiert den Nebel live', async () => {
+    let update: (() => void) | undefined;
+    rooms.listRooms.mockImplementation(async (role: string) =>
+      role === 'dm' ? [{ ...firstRoom, role: 'dm' }] : [],
+    );
+    worlds.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
+      update = observer.onChange;
+      return () => {};
+    });
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      campaignScene: 'forest_edge',
+      sharedMapView: 'region',
+      revealedWaypoints: ['tavern'],
+    });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-fog')).not.toBeNull();
+    });
+    expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(6);
+    expect(fixture.nativeElement.querySelector('.forest-fog ellipse[cx="15.4"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.forest-fog ellipse[cx="24"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.map-marker')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.waypoints li')[1].textContent).toContain(
+      'Unentdeckt',
+    );
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      campaignScene: 'forest_edge',
+      sharedMapView: 'region',
+      revealedWaypoints: ['tavern', 'forest_edge'],
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(5);
+    });
+    expect(fixture.nativeElement.querySelector('.forest-fog ellipse[cx="24"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.map-marker')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.waypoints li')[1].textContent).toContain(
+      'Spuren am Waldrand',
+    );
+    expect(fixture.nativeElement.querySelectorAll('.waypoints li')[2].textContent).toContain(
+      'Unentdeckt',
+    );
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      campaignScene: 'forest_edge',
+      sharedMapView: 'region',
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(0);
+    });
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      campaignScene: 'forest_edge',
+      sharedMapView: 'region',
+      revealedWaypoints: ['tavern'],
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-fog ellipse[cx="24"]')).not.toBeNull();
+    });
+    expect(fixture.nativeElement.querySelector('.map-marker')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.waypoints li')[1].textContent).toContain(
+      'Unentdeckt',
+    );
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      campaignScene: 'tavern',
+      sharedMapView: 'region',
+      revealedWaypoints: [],
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(7);
+    });
+    expect(fixture.nativeElement.querySelector('.map-marker')).toBeNull();
+  });
+
+  it('übernimmt beim Gruppenwechsel nur die Freigaben der neuen Gruppe', async () => {
+    const secondRoom = { ...firstRoom, code: 'F1E2D3C4B5', name: 'Andere Gruppe' };
+    const updates: Array<() => void> = [];
+    rooms.listRooms.mockImplementation(async (role: string) =>
+      role === 'player' ? [firstRoom, secondRoom] : [],
+    );
+    worlds.load.mockImplementation(async (code: string) =>
+      code === firstRoom.code
+        ? { ...firstWorld, sharedMapView: 'region', revealedWaypoints: ['tavern', 'forest_edge'] }
+        : {
+            ...firstWorld,
+            roomId: 'other-room',
+            sharedMapView: 'region',
+            revealedWaypoints: ['tavern'],
+          },
+    );
+    worlds.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
+      updates.push(observer.onChange);
+      return () => {};
+    });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(5);
+    });
+    const select = fixture.nativeElement.querySelector('#world-group') as HTMLSelectElement;
+    select.value = secondRoom.code;
+    select.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(6);
+    });
+    updates[0]?.();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.forest-fog ellipse')).toHaveLength(6);
   });
 
   it('synchronisiert die gemeinsame Ansicht und erlaubt eine lokale Abweichung', async () => {

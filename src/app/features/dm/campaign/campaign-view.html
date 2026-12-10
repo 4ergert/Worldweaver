@@ -8,12 +8,20 @@
     <p>{{ current.notes }}</p>
     <div class="scene-actions">
       @if (previousScene(current.scene); as previous) {
-        <button type="button" (click)="move(previous)" [disabled]="moving() || viewSaving()">
+        <button
+          type="button"
+          (click)="move(previous)"
+          [disabled]="moving() || viewSaving() || fogSaving()"
+        >
           Zurück: {{ title(previous) }}
         </button>
       }
       @if (nextScene(current.scene); as next) {
-        <button type="button" (click)="move(next)" [disabled]="moving() || viewSaving()">
+        <button
+          type="button"
+          (click)="move(next)"
+          [disabled]="moving() || viewSaving() || fogSaving()"
+        >
           Weiter: {{ title(next) }}
         </button>
       }
@@ -22,14 +30,53 @@
     <h3>Gemeinsame Ansicht</h3>
     <p>Aktuell: {{ sharedView() === 'region' ? 'Waldübersicht' : 'Aktueller Ort' }}</p>
     <div class="scene-actions">
-      <button type="button" (click)="setSharedView('region')" [disabled]="moving() || viewSaving()">
+      <button
+        type="button"
+        (click)="setSharedView('region')"
+        [disabled]="moving() || viewSaving() || fogSaving()"
+      >
         Waldübersicht anzeigen
       </button>
-      <button type="button" (click)="setSharedView('detail')" [disabled]="moving() || viewSaving()">
+      <button
+        type="button"
+        (click)="setSharedView('detail')"
+        [disabled]="moving() || viewSaving() || fogSaving()"
+      >
         Aktuellen Ort anzeigen
       </button>
     </div>
     <p>Die Auswahl wird für die Gruppe gespeichert und auf verbundenen Geräten angezeigt.</p>
+    <h3>Waldnebel</h3>
+    <p>Nur für die Spielleitung: vollständige Karte und Freigabe der Bereiche für die Gruppe.</p>
+    <div class="forest-overview">
+      <img src="maps/duesterwald-2-5d.png" alt="Vollständige Waldübersicht für die Spielleitung" />
+      @for (waypoint of waypoints; track waypoint.id; let index = $index) {
+        <span
+          class="waypoint-marker"
+          [style.left.%]="waypoint.x"
+          [style.top.%]="waypoint.y"
+          aria-hidden="true"
+          >{{ index + 1 }}</span
+        >
+      }
+    </div>
+    <ol class="fog-waypoints">
+      @for (waypoint of waypoints; track waypoint.id) {
+        <li>
+          <span>{{ waypoint.name }}</span>
+          @let revealed = revealedWaypoints().includes(waypoint.id);
+          <span>{{ revealed ? 'Aufgedeckt' : 'Im Nebel' }}</span>
+          <button
+            type="button"
+            (click)="setWaypointRevealed(waypoint.id, !revealed)"
+            [disabled]="moving() || viewSaving() || fogSaving()"
+          >
+            {{ waypoint.name }} {{ revealed ? 'zudecken' : 'aufdecken' }}
+          </button>
+        </li>
+      }
+    </ol>
+    <p>Die Auswahl wird für diese Gruppe gespeichert.</p>
   }
   @if (disconnected()) {
     <p role="status">Kampagnenänderungen werden nicht automatisch aktualisiert.</p>
@@ -38,7 +85,11 @@
     <p class="error" role="alert">{{ error() }}</p>
   }
   @if (!loading() && (error() || disconnected())) {
-    <button type="button" (click)="connect(roomCode())" [disabled]="moving() || viewSaving()">
+    <button
+      type="button"
+      (click)="connect(roomCode())"
+      [disabled]="moving() || viewSaving() || fogSaving()"
+    >
       Kampagne erneut laden
     </button>
   }

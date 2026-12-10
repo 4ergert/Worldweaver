@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ForestWaypointId, isForestWaypointId } from './forest-waypoints';
 import { ParticipantConnection } from './participants.service';
 import { SupabaseService } from './supabase.service';
 
@@ -10,6 +11,7 @@ export interface GameWorld {
   campaignScene: CampaignScene;
   sharedMapView: SharedMapView;
   sharedMapViewVersion: string;
+  revealedWaypoints: ForestWaypointId[];
 }
 
 export type SharedMapView = 'region' | 'detail';
@@ -64,7 +66,10 @@ function parseWorld(value: unknown): GameWorld {
     typeof value.sharedMapViewVersion !== 'string' ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       value.sharedMapViewVersion,
-    )
+    ) ||
+    !('revealedWaypoints' in value) ||
+    !Array.isArray(value.revealedWaypoints) ||
+    !value.revealedWaypoints.every(isForestWaypointId)
   ) {
     throw new Error('Ungültige Weltdaten vom Server.');
   }
@@ -76,6 +81,7 @@ function parseWorld(value: unknown): GameWorld {
     campaignScene: value.campaignScene,
     sharedMapView: value.sharedMapView,
     sharedMapViewVersion: value.sharedMapViewVersion,
+    revealedWaypoints: value.revealedWaypoints,
   };
 }
 
@@ -104,6 +110,22 @@ export class WorldService {
     const { error } = await this.client.rpc('set_shared_map_view', {
       room_code: roomCode,
       target_view: view,
+    });
+    if (error) throw error;
+  }
+
+  async revealForestWaypoint(roomCode: string, waypoint: ForestWaypointId): Promise<void> {
+    const { error } = await this.client.rpc('reveal_forest_waypoint', {
+      room_code: roomCode,
+      target_waypoint: waypoint,
+    });
+    if (error) throw error;
+  }
+
+  async coverForestWaypoint(roomCode: string, waypoint: ForestWaypointId): Promise<void> {
+    const { error } = await this.client.rpc('cover_forest_waypoint', {
+      room_code: roomCode,
+      target_waypoint: waypoint,
     });
     if (error) throw error;
   }

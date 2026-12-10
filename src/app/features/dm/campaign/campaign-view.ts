@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { CampaignService, DmScene } from '../../../core/campaign.service';
+import { forestWaypointList, ForestWaypointId } from '../../../core/forest-waypoints';
 import {
   CampaignScene,
   campaignScenes,
@@ -45,7 +46,10 @@ export class CampaignView implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly moving = signal(false);
   protected readonly viewSaving = signal(false);
+  protected readonly fogSaving = signal(false);
   protected readonly sharedView = signal<SharedMapView | null>(null);
+  protected readonly revealedWaypoints = signal<ForestWaypointId[]>([]);
+  protected readonly waypoints = forestWaypointList;
   protected readonly error = signal('');
   protected readonly disconnected = signal(false);
 
@@ -79,7 +83,9 @@ export class CampaignView implements OnDestroy {
     this.loading.set(true);
     this.moving.set(false);
     this.viewSaving.set(false);
+    this.fogSaving.set(false);
     this.sharedView.set(null);
+    this.revealedWaypoints.set([]);
     this.error.set('');
     this.disconnected.set(false);
     try {
@@ -113,12 +119,14 @@ export class CampaignView implements OnDestroy {
       if (this.destroyed || version !== this.version || request !== this.request) return;
       this.scene.set(scene);
       this.sharedView.set(world.sharedMapView);
+      this.revealedWaypoints.set(world.revealedWaypoints);
       this.error.set('');
     } catch (error) {
       if (this.destroyed || version !== this.version || request !== this.request) return;
       console.error('Kampagnenszene konnte nicht geladen werden:', error);
       this.scene.set(null);
       this.sharedView.set(null);
+      this.revealedWaypoints.set([]);
       this.error.set('Die Kampagnenszene konnte nicht geladen werden. Bitte versuche es erneut.');
     }
   }
@@ -128,6 +136,7 @@ export class CampaignView implements OnDestroy {
     if (
       this.moving() ||
       this.viewSaving() ||
+      this.fogSaving() ||
       !current ||
       (target !== this.previousScene(current) && target !== this.nextScene(current))
     )
@@ -153,7 +162,7 @@ export class CampaignView implements OnDestroy {
   }
 
   protected async setSharedView(view: SharedMapView): Promise<void> {
-    if (this.moving() || this.viewSaving() || !this.scene()) return;
+    if (this.moving() || this.viewSaving() || this.fogSaving() || !this.scene()) return;
     const version = this.version;
     ++this.request;
     this.viewSaving.set(true);
@@ -170,6 +179,39 @@ export class CampaignView implements OnDestroy {
       );
     } finally {
       if (!this.destroyed && version === this.version) this.viewSaving.set(false);
+    }
+  }
+
+  protected async setWaypointRevealed(
+    waypoint: ForestWaypointId,
+    revealed: boolean,
+  ): Promise<void> {
+    if (
+      this.moving() ||
+      this.viewSaving() ||
+      this.fogSaving() ||
+      !this.scene() ||
+      this.revealedWaypoints().includes(waypoint) === revealed
+    )
+      return;
+    const version = this.version;
+    ++this.request;
+    this.fogSaving.set(true);
+    this.error.set('');
+    try {
+      if (revealed) {
+        await this.worlds.revealForestWaypoint(this.roomCode(), waypoint);
+      } else {
+        await this.worlds.coverForestWaypoint(this.roomCode(), waypoint);
+      }
+      if (this.destroyed || version !== this.version) return;
+      await this.refresh(this.roomCode(), version);
+    } catch (error) {
+      if (this.destroyed || version !== this.version) return;
+      console.error('Kartenbereich konnte nicht geändert werden:', error);
+      this.error.set('Der Kartenbereich konnte nicht geändert werden. Bitte versuche es erneut.');
+    } finally {
+      if (!this.destroyed && version === this.version) this.fogSaving.set(false);
     }
   }
 
