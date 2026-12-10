@@ -1,13 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { ForestForkService } from '../../../core/forest-fork.service';
+import { GlowMushroomsService } from '../../../core/glow-mushrooms.service';
 import { MapTokensService } from '../../../core/map-tokens.service';
 import { NpcTokensService } from '../../../core/npc-tokens.service';
+import { OwlBridgeService } from '../../../core/owl-bridge.service';
 import { TokenMapView } from './token-map';
 
 describe('Figuren auf der Karte', () => {
   const service = { load: vi.fn(), move: vi.fn(), watch: vi.fn() };
   const npcs = { load: vi.fn(), move: vi.fn(), watch: vi.fn() };
   const fork = { load: vi.fn(), watch: vi.fn(), select: vi.fn() };
+  const bridge = { load: vi.fn(), watch: vi.fn() };
+  const mushrooms = { load: vi.fn(), watch: vi.fn(), setCollected: vi.fn() };
   const room = { code: 'A1B2C3D4E5', role: 'player' as const, name: 'Helden', displayName: 'Ada' };
   const figures = [
     { userId: 'user-1', name: 'Ada', x: 40, y: 60 },
@@ -23,6 +27,14 @@ describe('Figuren auf der Karte', () => {
     fork.load.mockResolvedValue({ selectedPath: null, hints: [] });
     fork.select.mockResolvedValue(undefined);
     fork.watch.mockResolvedValue(() => {});
+    bridge.load.mockResolvedValue({ riddle: null, hint: null, open: false });
+    bridge.watch.mockResolvedValue(() => {});
+    mushrooms.load.mockResolvedValue([
+      { id: 1, visible: true, collected: false },
+      { id: 2, visible: true, collected: false },
+    ]);
+    mushrooms.watch.mockResolvedValue(() => {});
+    mushrooms.setCollected.mockResolvedValue(undefined);
     npcs.watch.mockImplementation(
       async (_id: string, observer: { onChange(): void; onConnection(status: string): void }) => {
         observer.onConnection('connected');
@@ -42,6 +54,8 @@ describe('Figuren auf der Karte', () => {
         { provide: MapTokensService, useValue: service },
         { provide: NpcTokensService, useValue: npcs },
         { provide: ForestForkService, useValue: fork },
+        { provide: OwlBridgeService, useValue: bridge },
+        { provide: GlowMushroomsService, useValue: mushrooms },
       ],
     });
   });
@@ -77,6 +91,98 @@ describe('Figuren auf der Karte', () => {
     });
     expect(fork.select).toHaveBeenCalledWith(room.code, 'narrow');
     expect(fixture.nativeElement.textContent).toContain('Gemeinsame Wahl: Schmaler Weg');
+  });
+
+  it('zeigt den freigegebenen Brückenweg und das Rätsel auf der Szenenkarte', async () => {
+    bridge.load.mockResolvedValue({ riddle: 'Ein Rätsel?', hint: null, open: true });
+    const fixture = create();
+    fixture.componentRef.setInput('map', 'owl_bridge');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.bridge-indicator')?.textContent).toContain(
+        'Weg freigegeben',
+      );
+      expect(fixture.nativeElement.textContent).toContain('Ein Rätsel?');
+    });
+    expect(bridge.load).toHaveBeenCalledWith(room.code);
+    expect(fixture.nativeElement.textContent).not.toContain('Hinweis der Eule');
+  });
+
+  it('zeigt zwei Pilze und das Schattenwesen und markiert einen eingesammelten Pilz', async () => {
+    let update: (() => void) | undefined;
+    mushrooms.watch.mockImplementation(
+      async (_id: string, observer: { onChange(): void; onConnection(status: string): void }) => {
+        update = observer.onChange;
+        observer.onConnection('connected');
+        return () => {};
+      },
+    );
+    npcs.load.mockImplementation(async (_roomId: string, map: string) =>
+      map === 'glow_mushrooms'
+        ? [{ key: 'large_shadow', name: 'Großes Schattenwesen', visible: true, x: 57, y: 25 }]
+        : [],
+    );
+    const fixture = create();
+    fixture.componentRef.setInput('map', 'glow_mushrooms');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.mushroom-marker')).toHaveLength(2);
+      expect(fixture.nativeElement.querySelector('.mushroom-cover')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.token[title="Großes Schattenwesen"]')).not.toBeNull();
+    });
+    expect(fixture.nativeElement.querySelector('.mushroom-cover').style.backgroundImage)
+      .toContain('maps/gluehpilze-2-5d.png');
+    expect(fixture.nativeElement.querySelector('.token[title="Großes Schattenwesen"]').disabled)
+      .toBe(true);
+    expect(mushrooms.load).toHaveBeenCalledWith(room.code, false);
+    mushrooms.load.mockResolvedValue([
+      { id: 1, visible: true, collected: true },
+      { id: 2, visible: true, collected: false },
+    ]);
+    fixture.nativeElement.querySelector('.mushroom-marker').click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.mushroom-marker').getAttribute('aria-label'))
+        .toBe('Pilz 1 eingesammelt');
+      expect(fixture.nativeElement.textContent).toContain('Pilz 1 · Eingesammelt');
+    });
+    expect(mushrooms.setCollected).toHaveBeenCalledWith(room.code, 1, true);
+    expect(fixture.nativeElement.querySelector('.mushroom-marker').disabled).toBe(true);
+    mushrooms.load.mockResolvedValue([
+      { id: 1, visible: true, collected: true },
+      { id: 2, visible: true, collected: false },
+      { id: 3, visible: true, collected: false },
+    ]);
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.mushroom-marker')).toHaveLength(3);
+      expect(fixture.nativeElement.querySelector('.mushroom-cover')).toBeNull();
+    });
+  });
+
+  it('zeigt auch auf dem DM-Tablet nur freigegebene Pilze und erlaubt die Bewegung des Schattens', async () => {
+    npcs.load.mockImplementation(async (_roomId: string, map: string) =>
+      map === 'glow_mushrooms'
+        ? [{ key: 'large_shadow', name: 'Großes Schattenwesen', visible: true, x: 57, y: 25 }]
+        : [],
+    );
+    const fixture = create('dm');
+    fixture.componentRef.setInput('map', 'glow_mushrooms');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.mushroom-marker')).toHaveLength(2);
+      expect(fixture.nativeElement.querySelector('.token[title="Großes Schattenwesen"]')).not.toBeNull();
+    });
+    expect(mushrooms.load).toHaveBeenCalledWith(room.code, false);
+    const shadow = fixture.nativeElement.querySelector('.token[title="Großes Schattenwesen"]') as HTMLButtonElement;
+    shadow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await vi.waitFor(() =>
+      expect(npcs.move).toHaveBeenCalledWith(room.code, 'glow_mushrooms', 'large_shadow', 58, 25),
+    );
   });
 
   it('zeigt sichtbare NSC und erlaubt nur der Spielleitung, sie zu bewegen', async () => {
@@ -145,6 +251,52 @@ describe('Figuren auf der Karte', () => {
     expect(fixture.nativeElement.querySelectorAll('.token')).toHaveLength(2);
   });
 
+  it('synchronisiert sichtbare Hüttenfiguren und lässt nur die Spielleitung sie bewegen', async () => {
+    let update: (() => void) | undefined;
+    npcs.watch.mockImplementation(
+      async (_id: string, observer: { onChange(): void; onConnection(status: string): void }) => {
+        update = observer.onChange;
+        observer.onConnection('connected');
+        return () => {};
+      },
+    );
+    const fixture = create();
+    fixture.componentRef.setInput('map', 'hut');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(npcs.load).toHaveBeenCalledWith('room-1', 'hut', true);
+      expect(fixture.nativeElement.querySelectorAll('.token')).toHaveLength(2);
+    });
+    expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).toBeNull();
+    npcs.load.mockResolvedValue([
+      { key: 'baba_yaga', name: 'Baba Jaga', visible: true, x: 39, y: 42 },
+    ]);
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).not.toBeNull();
+    });
+    const npc = fixture.nativeElement.querySelectorAll('.token')[2] as HTMLButtonElement;
+    expect(npc.disabled).toBe(true);
+    npc.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(npcs.move).not.toHaveBeenCalled();
+    fixture.componentRef.setInput('room', { code: room.code, role: 'dm', name: room.name });
+    fixture.detectChanges();
+    expect(npc.disabled).toBe(false);
+    npc.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await vi.waitFor(() =>
+      expect(npcs.move).toHaveBeenCalledWith(room.code, 'hut', 'baba_yaga', 40, 42),
+    );
+    await fixture.whenStable();
+    npcs.load.mockResolvedValue([]);
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).toBeNull();
+    });
+  });
+
   it('zeigt drei Schattenwesen nur auf der Waldkampfkarte und synchronisiert ihre Bewegung', async () => {
     let update: (() => void) | undefined;
     const shadows = [
@@ -185,7 +337,9 @@ describe('Figuren auf der Karte', () => {
       expect(npcs.move).toHaveBeenCalledWith(room.code, 'forest_encounter', 'shadow_2', 69, 42),
     );
     await fixture.whenStable();
-    npcs.load.mockResolvedValue([shadows[0], shadows[2]]);
+    npcs.load.mockImplementation(async (_roomId: string, map: string) =>
+      map === 'forest_encounter' ? [shadows[0], shadows[2]] : [],
+    );
     update?.();
     await vi.waitFor(() => {
       fixture.detectChanges();

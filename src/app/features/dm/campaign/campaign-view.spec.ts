@@ -1,14 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { CampaignService } from '../../../core/campaign.service';
 import { ForestForkService } from '../../../core/forest-fork.service';
+import { GlowMushroomsService } from '../../../core/glow-mushrooms.service';
 import { WorldService } from '../../../core/world.service';
 import { NpcTokensService } from '../../../core/npc-tokens.service';
+import { OwlBridgeService } from '../../../core/owl-bridge.service';
 import { CampaignView } from './campaign-view';
 
 describe('Kampagnensteuerung', () => {
   const campaign = { load: vi.fn(), move: vi.fn() };
   const npcs = { load: vi.fn(), watch: vi.fn(), setVisible: vi.fn() };
   const forkService = { load: vi.fn(), watch: vi.fn(), setHintVisible: vi.fn() };
+  const bridgeService = { load: vi.fn(), watch: vi.fn(), setState: vi.fn() };
+  const mushroomService = { load: vi.fn(), watch: vi.fn(), setCollected: vi.fn(), setThirdVisible: vi.fn() };
   const worlds = {
     load: vi.fn(),
     watch: vi.fn(),
@@ -33,6 +37,14 @@ describe('Kampagnensteuerung', () => {
     npcs.watch.mockResolvedValue(() => {});
     forkService.load.mockResolvedValue({ selectedPath: null, hints: [] });
     forkService.watch.mockResolvedValue(() => {});
+    bridgeService.load.mockResolvedValue({ riddle: null, hint: null, open: false });
+    bridgeService.watch.mockResolvedValue(() => {});
+    mushroomService.load.mockResolvedValue([
+      { id: 1, visible: true, collected: false },
+      { id: 2, visible: true, collected: false },
+      { id: 3, visible: false, collected: false },
+    ]);
+    mushroomService.watch.mockResolvedValue(() => {});
     worlds.load.mockResolvedValue(defaultWorld);
     worlds.watch.mockResolvedValue(() => {});
     TestBed.configureTestingModule({
@@ -42,6 +54,8 @@ describe('Kampagnensteuerung', () => {
         { provide: WorldService, useValue: worlds },
         { provide: NpcTokensService, useValue: npcs },
         { provide: ForestForkService, useValue: forkService },
+        { provide: OwlBridgeService, useValue: bridgeService },
+        { provide: GlowMushroomsService, useValue: mushroomService },
       ],
     });
   });
@@ -56,6 +70,60 @@ describe('Kampagnensteuerung', () => {
       expect(fixture.nativeElement.textContent).toContain('Hinweis Breiter Weg freigeben');
     });
     expect(forkService.load).toHaveBeenCalledWith('A1B2C3D4E5');
+  });
+
+  it('zeigt die Steuerung für die zunächst verborgenen Hüttenfiguren', async () => {
+    npcs.load.mockImplementation(async (_roomId: string, map: string) =>
+      map === 'hut'
+        ? [
+            { key: 'baba_yaga', name: 'Baba Jaga', visible: false, x: 39, y: 42 },
+            { key: 'leni', name: 'Leni', visible: false, x: 64, y: 35 },
+          ]
+        : [],
+    );
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Hüttenfiguren');
+      expect(fixture.nativeElement.textContent).toContain('Baba Jaga einblenden');
+      expect(fixture.nativeElement.textContent).toContain('Leni einblenden');
+    });
+  });
+
+  it('zeigt die Pilz- und Schattensteuerung auf der Glühpilzlichtung', async () => {
+    campaign.load.mockResolvedValue(mushrooms);
+    npcs.load.mockImplementation(async (_roomId: string, map: string) =>
+      map === 'glow_mushrooms'
+        ? [{ key: 'large_shadow', name: 'Großes Schattenwesen', visible: true, x: 57, y: 25 }]
+        : [],
+    );
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Pilz 3 einblenden');
+      expect(fixture.nativeElement.textContent).toContain('Großes Schattenwesen ausblenden');
+    });
+    expect(mushroomService.load).toHaveBeenCalledWith('A1B2C3D4E5', true);
+  });
+
+  it('zeigt die Eulensteuerung und lässt den Szenenwechsel unabhängig vom Brückenstatus zu', async () => {
+    campaign.load.mockResolvedValue(bridge);
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Rätsel einblenden');
+    });
+    expect(bridgeService.load).toHaveBeenCalledWith('A1B2C3D4E5');
+    const next = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Weiter: Baba Jagas Hütte'));
+    expect(next?.disabled).toBe(false);
   });
 
   it('zeigt die vollständige DM-Karte und deckt einen Bereich für die Gruppe auf', async () => {

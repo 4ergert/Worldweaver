@@ -11,11 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { forestPaths } from '../../../core/forest-fork.service';
+import { glowMushroomPositions } from '../../../core/glow-mushrooms.service';
 import { GameRoom } from '../../../core/game-room.service';
 import { MapTokensService, TokenMap } from '../../../core/map-tokens.service';
 import { NpcTokensService } from '../../../core/npc-tokens.service';
 import { ParticipantConnection } from '../../../core/participants.service';
 import { ForestForkView } from '../forest-fork/forest-fork';
+import { GlowMushroomsView } from '../glow-mushrooms/glow-mushrooms';
+import { OwlBridgeView } from '../owl-bridge/owl-bridge';
 
 interface DisplayToken {
   kind: 'player' | 'npc';
@@ -65,7 +68,7 @@ const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }>
 
 @Component({
   selector: 'app-token-map',
-  imports: [ForestForkView],
+  imports: [ForestForkView, GlowMushroomsView, OwlBridgeView],
   templateUrl: './token-map.html',
   styleUrl: './token-map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,6 +96,9 @@ export class TokenMapView implements OnDestroy {
   protected readonly npcError = signal('');
   protected readonly saving = signal(false);
   protected readonly fork = viewChild(ForestForkView);
+  protected readonly bridge = viewChild(OwlBridgeView);
+  protected readonly mushrooms = viewChild(GlowMushroomsView);
+  protected readonly mushroomPositions = glowMushroomPositions;
   protected readonly forestPaths = forestPaths;
   protected readonly preview = signal<{
     kind: DisplayToken['kind'];
@@ -236,7 +242,7 @@ export class TokenMapView implements OnDestroy {
   }
 
   protected hasNpcs(map: TokenMap): boolean {
-    return map === 'tavern' || map === 'forest_encounter';
+    return map === 'tavern' || map === 'forest_encounter' || map === 'hut' || map === 'glow_mushrooms';
   }
 
   protected canMove(token: DisplayToken): boolean {
@@ -245,7 +251,9 @@ export class TokenMapView implements OnDestroy {
 
   protected color(token: DisplayToken): string {
     if (token.kind === 'npc')
-      return this.map() === 'forest_encounter' ? 'hsl(278 46% 70%)' : 'hsl(190 45% 70%)';
+      return this.map() === 'forest_encounter' || this.map() === 'glow_mushrooms'
+        ? 'hsl(278 46% 70%)'
+        : 'hsl(190 45% 70%)';
     const index = this.playerTokens().findIndex((player) => player.id === token.id);
     return `hsl(${Math.round((index * 137.508 + 40) % 360)} 55% 70%)`;
   }

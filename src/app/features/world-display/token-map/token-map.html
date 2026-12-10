@@ -28,6 +28,33 @@
 <figure class="map">
   <div class="map-surface" #surface>
     <img [src]="mapImage().src" [alt]="mapImage().alt" />
+    @if (map() === 'glow_mushrooms') {
+      @if (!mushrooms()?.thirdVisible()) {
+        <span
+          class="mushroom-cover"
+          [style.background-image]="'url(' + mapImage().src + ')'"
+          aria-hidden="true"
+        ></span>
+      }
+      @for (mushroom of mushrooms()?.state() ?? []; track mushroom.id) {
+        <button
+          class="mushroom-marker"
+          type="button"
+          [class.collected]="mushroom.collected"
+          [style.left.%]="mushroomPositions[mushroom.id].x"
+          [style.top.%]="mushroomPositions[mushroom.id].y"
+          [disabled]="mushroom.collected || mushrooms()?.saving()"
+          [attr.aria-label]="'Pilz ' + mushroom.id + (mushroom.collected ? ' eingesammelt' : ' einsammeln')"
+          [attr.title]="'Pilz ' + mushroom.id + (mushroom.collected ? ' · Eingesammelt' : ' einsammeln')"
+          (click)="mushrooms()?.collect(mushroom.id)"
+        >{{ mushroom.collected ? '✓' : mushroom.id }}</button>
+      }
+    }
+    @if (map() === 'owl_bridge' && bridge()?.state(); as bridgeState) {
+      <span class="bridge-indicator" [class.open]="bridgeState.open" aria-hidden="true">
+        {{ bridgeState.open ? 'Weg freigegeben' : 'Weg noch nicht freigegeben' }}
+      </span>
+    }
     @if (map() === 'forest_fork') {
       @for (path of forestPaths; track path.id; let index = $index) {
         <button
@@ -74,4 +101,10 @@
 </figure>
 @if (map() === 'forest_fork') {
   <app-forest-fork [roomCode]="room().code" [roomId]="roomId()" mode="map" />
+}
+@if (map() === 'owl_bridge') {
+  <app-owl-bridge [roomCode]="room().code" [roomId]="roomId()" mode="map" />
+}
+@if (map() === 'glow_mushrooms') {
+  <app-glow-mushrooms [roomCode]="room().code" [roomId]="roomId()" mode="map" />
 }

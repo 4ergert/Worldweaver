@@ -45,7 +45,10 @@ Die Projekt-URL und der Publishable Key stehen in `src/app/core/supabase.config.
 20. Im **SQL Editor** anschließend `supabase/migrations/20261210110000_forest_encounter_npcs.sql` einmalig ausführen. Sie ergänzt drei Schattenwesen für bestehende und neue Gruppen.
 21. Im **SQL Editor** anschließend `supabase/migrations/20261210120000_hide_initial_shadows.sql` einmalig ausführen. Sie blendet die drei Schattenwesen in bestehenden Gruppen einmalig aus; für neue Gruppen sind sie anfangs verborgen.
 22. Im **SQL Editor** anschließend `supabase/migrations/20261210130000_forest_fork_paths.sql` einmalig ausführen. Sie ergänzt die gemeinsame Wegauswahl und einzeln freigebbare Hinweise für die Weggabelung.
-23. Die App starten. In der Spielleitung eine Gruppe erstellen und in einem separaten Browserprofil unter Charakter mit dem Code und einem Anzeigenamen beitreten. Tabs im selben Profil teilen sich eine Sitzung. Neue Beitritte erscheinen in der Teilnehmerliste des DMs.
+23. Im **SQL Editor** anschließend `supabase/migrations/20261210140000_owl_bridge_riddle.sql` einmalig ausführen. Sie ergänzt den gruppenbezogenen Zustand des Eulenrätsels und der Steinbrücke.
+24. Im **SQL Editor** anschließend `supabase/migrations/20261210150000_hut_npcs.sql` einmalig ausführen. Sie ergänzt Baba Jaga und Leni als zunächst verborgene Figuren in bestehenden und neuen Gruppen.
+25. Im **SQL Editor** anschließend `supabase/migrations/20261210160000_glow_mushrooms.sql` einmalig ausführen. Sie ergänzt die drei Glühpilze und das zunächst sichtbare Schattenwesen für bestehende und neue Gruppen.
+26. Die App starten. In der Spielleitung eine Gruppe erstellen und in einem separaten Browserprofil unter Charakter mit dem Code und einem Anzeigenamen beitreten. Tabs im selben Profil teilen sich eine Sitzung. Neue Beitritte erscheinen in der Teilnehmerliste des DMs.
 
 Für einen Test auf einem Notebook kann der DM im normalen Browserfenster bleiben und der Spieler die App in einem privaten Fenster öffnen. Weitere Spieler benötigen jeweils ein eigenes Browserprofil oder einen anderen Browser; private Fenster desselben Browsers teilen sich üblicherweise ebenfalls eine Sitzung. Die DM-Sitzung nicht durch Löschen der Browserdaten entfernen, da sonst der Zugang zum Raum verloren geht.
 
@@ -70,6 +73,12 @@ Auf der Tavernenkarte erscheinen zusätzlich Mara und der Förster als NSC-Namen
 Auf der Waldkampfkarte gibt es drei anfangs verborgene Schattenwesen als einzeln nummerierte Marker. Die Spielleitung kann sie unter **Spielleitung → Schattenwesen** einzeln ein- oder ausblenden und sichtbare Schattenwesen bewegen. Auch hier bleiben Positionen und Sichtbarkeit pro Gruppe erhalten und werden über Realtime synchronisiert.
 
 Auf der Szenenkarte der Weggabelung können alle aktiven Gruppenmitglieder einen der drei Wege wählen. Die letzte Wahl gilt für die Gruppe; sie kann geändert werden und löst keinen Ortswechsel aus. Die Spielleitung gibt die zugehörigen Hinweise unter **Spielleitung → Weggabelung · Hinweise** einzeln frei und kann sie wieder verbergen. Auswahl und Hinweise bleiben pro Gruppe gespeichert und werden über Realtime synchronisiert. Die Hinweise sind anfangs verborgen; das statische Kartenbild selbst zeigt allerdings bereits einzelne Motive. Bereits freigegebene Informationen lassen sich nicht zurückrufen.
+
+An der Steinbrücke kann die Spielleitung unter **Spielleitung → Steinbrücke · Eulenrätsel** das Rätsel und den Hinweis einzeln ein- und ausblenden sowie den Weg freigeben oder wieder schließen. Auf der gemeinsamen Szenenkarte zeigt ein Status den freigegebenen Weg; Rätsel und Hinweis erscheinen erst nach Freigabe. Die Lösung bleibt in den privaten Szenennotizen. Der Status ist nur eine Anzeige und sperrt weder Figuren noch den Szenenwechsel. Er wird wie die Freigaben pro Gruppe gespeichert und über Realtime synchronisiert. Bereits angezeigte Informationen lassen sich nicht zurückrufen.
+
+In Baba Jagas Hütte sind Baba Jaga und Leni zunächst verborgene NSC. Die Spielleitung kann sie unter **Spielleitung → Hüttenfiguren** einzeln ein- und ausblenden und sichtbare Figuren auf der Hüttenkarte bewegen. Positionen und Sichtbarkeit werden je Gruppe gespeichert und synchronisiert.
+
+Auf der Glühpilzlichtung sind zwei Pilze und ein Schattenwesen anfangs sichtbar. Der DM kann das Schattenwesen bewegen und ein- oder ausblenden sowie den dritten Pilz unter **Spielleitung → Glühpilze** ein- und ausblenden. Alle Gruppenmitglieder können sichtbare Pilze durch Anklicken einsammeln; nur der DM kann sie zurücklegen. Die Markierungen zeigen eingesammelte Pilze weiterhin an. Der Stand wird pro Gruppe gespeichert und über Realtime synchronisiert. Die Abdeckung des dritten Pilzes auf dem statischen Kartenbild ist nur eine Darstellungshilfe, kein Zugriffsschutz.
 
 ## Konten einrichten
 

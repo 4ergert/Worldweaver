@@ -59,8 +59,26 @@
         map="forest_encounter"
         title="Schattenwesen"
       />
+      <app-npc-controls
+        [roomCode]="roomCode()"
+        [roomId]="selectedRoomId"
+        map="hut"
+        title="Hüttenfiguren"
+      />
       @if (current.scene === 'forest_fork') {
         <app-forest-fork [roomCode]="roomCode()" [roomId]="selectedRoomId" mode="dm" />
+      }
+      @if (current.scene === 'owl_bridge') {
+        <app-owl-bridge [roomCode]="roomCode()" [roomId]="selectedRoomId" mode="dm" />
+      }
+      @if (current.scene === 'glow_mushrooms') {
+        <app-npc-controls
+          [roomCode]="roomCode()"
+          [roomId]="selectedRoomId"
+          map="glow_mushrooms"
+          title="Schattenwesen · Glühpilzlichtung"
+        />
+        <app-glow-mushrooms [roomCode]="roomCode()" [roomId]="selectedRoomId" mode="dm" />
       }
     }
     <h3>Waldnebel</h3>

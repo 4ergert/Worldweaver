@@ -1,0 +1,46 @@
+<section class="mushroom-controls" aria-label="Glühpilze">
+  <h3>{{ mode() === 'dm' ? 'Glühpilze · Spielleitung' : 'Die Glühpilze' }}</h3>
+  @if (connection() === 'connecting') {
+    <p role="status">Glühpilze werden verbunden …</p>
+  }
+  @if (connection() === 'disconnected') {
+    <p role="status">Änderungen an den Glühpilzen werden nicht automatisch aktualisiert.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (connection() === 'disconnected' || error()) {
+    <button type="button" (click)="retry()" [disabled]="saving()">Glühpilze erneut laden</button>
+  }
+  @if (state(); as mushrooms) {
+    @if (mode() === 'map') {
+      <p>Wähle einen Pilz auf der Karte, um ihn für die Gruppe einzusammeln.</p>
+    } @else {
+      <p>Den dritten Pilz kannst du einblenden und eingesammelte Pilze zurücklegen.</p>
+    }
+    <ul aria-live="polite">
+      @for (mushroom of mushrooms; track mushroom.id) {
+        <li>
+          Pilz {{ mushroom.id }} · {{ mushroom.collected ? 'Eingesammelt' : 'Nicht eingesammelt' }}
+          @if (mode() === 'dm') {
+            @if (mushroom.id === 3) {
+              · {{ mushroom.visible ? 'Sichtbar' : 'Verborgen' }}
+              <button
+                type="button"
+                (click)="setThirdVisible(!mushroom.visible)"
+                [disabled]="saving()"
+              >
+                Pilz 3 {{ mushroom.visible ? 'ausblenden' : 'einblenden' }}
+              </button>
+            }
+            @if (mushroom.collected) {
+              <button type="button" (click)="restore(mushroom)" [disabled]="saving()">
+                Pilz {{ mushroom.id }} zurücklegen
+              </button>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

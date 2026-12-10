@@ -1,0 +1,48 @@
+<section class="bridge-controls" aria-label="Steinbrücke">
+  <h3>{{ mode() === 'dm' ? 'Steinbrücke · Eulenrätsel' : 'Die steinerne Eule' }}</h3>
+  @if (connection() === 'connecting') {
+    <p role="status">Steinbrücke wird verbunden …</p>
+  }
+  @if (connection() === 'disconnected') {
+    <p role="status">Änderungen an der Steinbrücke werden nicht automatisch aktualisiert.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (connection() === 'disconnected' || error()) {
+    <button type="button" (click)="retry()" [disabled]="saving()">Steinbrücke erneut laden</button>
+  }
+  @if (state(); as bridge) {
+    <p aria-live="polite">
+      {{
+        bridge.open
+          ? 'Der Weg über die Brücke ist freigegeben.'
+          : 'Der Weg über die Brücke ist noch nicht freigegeben.'
+      }}
+    </p>
+    @if (mode() === 'dm') {
+      <p>Rätsel und Hinweis erscheinen erst nach deiner Freigabe auf der gemeinsamen Karte.</p>
+      <div class="actions">
+        <button type="button" (click)="setState('riddle', !bridge.riddle)" [disabled]="saving()">
+          Rätsel {{ bridge.riddle ? 'ausblenden' : 'einblenden' }}
+        </button>
+        <button type="button" (click)="setState('hint', !bridge.hint)" [disabled]="saving()">
+          Hinweis {{ bridge.hint ? 'ausblenden' : 'einblenden' }}
+        </button>
+        <button type="button" (click)="setState('open', !bridge.open)" [disabled]="saving()">
+          Weg {{ bridge.open ? 'wieder schließen' : 'freigeben' }}
+        </button>
+      </div>
+      <p>Die Freigabe ist eine Anzeige und verändert weder Figurenbewegung noch Szenenwechsel.</p>
+    } @else {
+      @if (bridge.riddle) {
+        <h4>Das Rätsel der Eule</h4>
+        <blockquote>{{ bridge.riddle }}</blockquote>
+      }
+      @if (bridge.hint) {
+        <h4>Hinweis der Eule</h4>
+        <p>{{ bridge.hint }}</p>
+      }
+    }
+  }
+</section>

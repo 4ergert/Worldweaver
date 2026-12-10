@@ -85,6 +85,69 @@ img {
   cursor: default;
 }
 
+.mushroom-cover {
+  position: absolute;
+  left: 50%;
+  top: 17%;
+  width: 12%;
+  height: 15%;
+  transform: translate(-50%, -50%);
+  background-color: #07120e;
+  /* Benachbarte Waldtextur verdeckt den Pilz im statischen Kartenbild. */
+  background-size: 833.333% 666.667%;
+  background-position: 38.6% 10%;
+  -webkit-mask-image: radial-gradient(ellipse, black 0%, black 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse, black 0%, black 55%, transparent 100%);
+  pointer-events: none;
+}
+
+.mushroom-marker {
+  position: absolute;
+  z-index: 1;
+  width: clamp(2.2rem, 4vw, 3rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #bcf5b5;
+  border-radius: 50%;
+  background: #254c36;
+  color: #fff;
+  font: bold 1.1rem Georgia, serif;
+  box-shadow: 0 0 1rem #81e899;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.mushroom-marker.collected {
+  border-color: #dfc891;
+  background: #3c3323;
+  box-shadow: none;
+  cursor: default;
+}
+
+.mushroom-marker:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+  z-index: 3;
+}
+
+.bridge-indicator {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #d2b778;
+  border-radius: 0.35rem;
+  background: #261e17ed;
+  color: #fff3da;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.bridge-indicator.open {
+  border-color: #9ac890;
+  background: #243927ed;
+}
+
 .token-name {
   position: absolute;
   top: 100%;

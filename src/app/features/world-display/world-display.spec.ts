@@ -2,10 +2,12 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../core/auth.service';
 import { ForestForkService } from '../../core/forest-fork.service';
+import { GlowMushroomsService } from '../../core/glow-mushrooms.service';
 import { forestWaypointList } from '../../core/forest-waypoints';
 import { GameRoomService } from '../../core/game-room.service';
 import { MapTokensService } from '../../core/map-tokens.service';
 import { NpcTokensService } from '../../core/npc-tokens.service';
+import { OwlBridgeService } from '../../core/owl-bridge.service';
 import { MembershipObserver, ParticipantsService } from '../../core/participants.service';
 import { WorldService } from '../../core/world.service';
 import { WorldDisplay } from './world-display';
@@ -22,6 +24,8 @@ describe('Weltkarte', () => {
   const tokens = { load: vi.fn(), watch: vi.fn(), move: vi.fn() };
   const npcs = { load: vi.fn(), watch: vi.fn(), move: vi.fn() };
   const fork = { load: vi.fn(), watch: vi.fn(), select: vi.fn() };
+  const bridge = { load: vi.fn(), watch: vi.fn() };
+  const mushrooms = { load: vi.fn(), watch: vi.fn(), setCollected: vi.fn() };
   const firstRoom = { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' };
   const firstWorld = {
     roomId: 'c49048c2-c0e0-4b1f-adc0-e9192ac5454f',
@@ -49,6 +53,13 @@ describe('Weltkarte', () => {
     npcs.watch.mockResolvedValue(() => {});
     fork.load.mockResolvedValue({ selectedPath: null, hints: [] });
     fork.watch.mockResolvedValue(() => {});
+    bridge.load.mockResolvedValue({ riddle: null, hint: null, open: false });
+    bridge.watch.mockResolvedValue(() => {});
+    mushrooms.load.mockResolvedValue([
+      { id: 1, visible: true, collected: false },
+      { id: 2, visible: true, collected: false },
+    ]);
+    mushrooms.watch.mockResolvedValue(() => {});
     tokens.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
       observer.onChange();
       return () => {};
@@ -76,6 +87,8 @@ describe('Weltkarte', () => {
         { provide: MapTokensService, useValue: tokens },
         { provide: NpcTokensService, useValue: npcs },
         { provide: ForestForkService, useValue: fork },
+        { provide: OwlBridgeService, useValue: bridge },
+        { provide: GlowMushroomsService, useValue: mushrooms },
       ],
     });
   });

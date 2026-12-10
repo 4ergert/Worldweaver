@@ -23,15 +23,53 @@ describe('Tavernenfiguren', () => {
     });
   });
 
-  function create(map: 'tavern' | 'forest_encounter' = 'tavern') {
+  function create(map: 'tavern' | 'forest_encounter' | 'hut' = 'tavern') {
     const fixture = TestBed.createComponent(NpcControls);
     fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
     fixture.componentRef.setInput('roomId', 'room-1');
     fixture.componentRef.setInput('map', map);
-    fixture.componentRef.setInput('title', map === 'tavern' ? 'Tavernenfiguren' : 'Schattenwesen');
+    const titles = {
+      tavern: 'Tavernenfiguren',
+      forest_encounter: 'Schattenwesen',
+      hut: 'Hüttenfiguren',
+    };
+    fixture.componentRef.setInput('title', titles[map]);
     fixture.detectChanges();
     return fixture;
   }
+
+  it('blendet Baba Jaga und Leni auf der Hüttenkarte einzeln ein', async () => {
+    const figures = [
+      { key: 'baba_yaga', name: 'Baba Jaga', visible: false, x: 39, y: 42 },
+      { key: 'leni', name: 'Leni', visible: false, x: 64, y: 35 },
+    ];
+    npcs.load.mockResolvedValue(figures);
+    const fixture = create('hut');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Baba Jaga einblenden');
+      expect(fixture.nativeElement.textContent).toContain('Leni einblenden');
+    });
+    expect(npcs.load).toHaveBeenCalledWith('room-1', 'hut', false);
+    npcs.load.mockResolvedValue([{ ...figures[0], visible: true }, figures[1]]);
+    fixture.nativeElement.querySelectorAll('li button')[0].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Baba Jaga ausblenden');
+    });
+    expect(npcs.setVisible).toHaveBeenCalledWith('A1B2C3D4E5', 'hut', 'baba_yaga', true);
+    expect(fixture.nativeElement.textContent).toContain('Leni einblenden');
+    npcs.load.mockResolvedValue([
+      { ...figures[0], visible: true },
+      { ...figures[1], visible: true },
+    ]);
+    fixture.nativeElement.querySelectorAll('li button')[1].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Leni ausblenden');
+    });
+    expect(npcs.setVisible).toHaveBeenCalledWith('A1B2C3D4E5', 'hut', 'leni', true);
+  });
 
   it('schaltet die Sichtbarkeit eines einzelnen Schattenwesens auf der Waldkampfkarte', async () => {
     const shadows = [
