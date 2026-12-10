@@ -56,6 +56,17 @@ describe('WorldService', () => {
     await expect(service.load('A1B2C3D4E5')).rejects.toThrow('Ungültige Weltdaten');
   });
 
+  it('akzeptiert die neuen Kampagnenorte als gültigen Weltfortschritt', async () => {
+    const service = TestBed.inject(WorldService);
+    rpc.mockResolvedValueOnce({
+      data: { ...world, campaignScene: 'campaign_ending' },
+      error: null,
+    });
+    await expect(service.load('A1B2C3D4E5')).resolves.toMatchObject({
+      campaignScene: 'campaign_ending',
+    });
+  });
+
   it('überwacht nur die gewählte Welt und beendet den Kanal', async () => {
     const observer = { onChange: vi.fn(), onConnection: vi.fn() };
     const stop = await TestBed.inject(WorldService).watch(roomId, observer);

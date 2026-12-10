@@ -1,0 +1,58 @@
+<p>
+  Figuren mit Maus oder Finger ziehen; mit den Pfeiltasten bewegen, mit Umschalt in größeren
+  Schritten.
+</p>
+@if (connection() === 'connecting') {
+  <p role="status">Figuren werden verbunden …</p>
+}
+@if (connection() === 'disconnected') {
+  <p role="status">Figurenänderungen werden nicht automatisch aktualisiert.</p>
+  <button type="button" (click)="retry()">Figuren erneut verbinden</button>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+  @if (connection() !== 'disconnected') {
+    <button type="button" (click)="retry()">Figuren erneut laden</button>
+  }
+}
+<figure class="map">
+  <div class="map-surface" #surface>
+    @if (map() === 'tavern') {
+      <img
+        src="maps/taverne-2-5d.png"
+        alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür"
+      />
+    } @else {
+      <img
+        src="maps/baba-jaga-huette-2-5d.png"
+        alt="Düsterer, magischer 2,5D-Innenraum von Baba Jagas Hütte mit Herdfeuer, Kessel, Kräuterregalen und Mondfenster"
+      />
+    }
+    @for (token of tokens(); track token.userId) {
+      <button
+        class="token"
+        type="button"
+        [class.movable]="canMove(token)"
+        [disabled]="!canMove(token)"
+        [style.left.%]="position(token).x"
+        [style.top.%]="position(token).y"
+        [style.--token-color]="color(token.userId)"
+        [attr.aria-label]="
+          token.name + (canMove(token) ? ' – Figur bewegen mit den Pfeiltasten' : ' – Figur')
+        "
+        [attr.title]="token.name"
+        (pointerdown)="startDrag($event, token)"
+        (pointermove)="dragTo($event, surface)"
+        (pointerup)="endDrag($event, surface)"
+        (pointercancel)="cancelDrag($event)"
+        (keydown)="moveWithKey($event, token)"
+      >
+        <span class="token-icon" aria-hidden="true">{{ token.name.charAt(0).toUpperCase() }}</span>
+        <span class="token-name" aria-hidden="true">{{ token.name }}</span>
+      </button>
+    }
+  </div>
+  <figcaption>
+    {{ map() === 'tavern' ? 'Tavernenkarte · Prototyp' : 'Baba Jagas Hütte · Innenansicht' }}
+  </figcaption>
+</figure>

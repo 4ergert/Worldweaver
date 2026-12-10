@@ -40,20 +40,69 @@
       <button type="button" (click)="retryWorld()">Erneut verbinden</button>
     }
     <h2>
-      Aktueller Ort:
-      {{ currentWorld.campaignScene === 'tavern' ? currentWorld.startLocation : 'Waldrand' }}
+      Aktueller Ort: {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
     </h2>
-    @if (currentWorld.campaignScene === 'tavern') {
-      <p>Eine erste Karte für eure Abenteuer. Die Karte ist noch nicht interaktiv.</p>
-      <figure class="map">
-        <img
-          src="maps/taverne-2-5d.png"
-          alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür"
+    @if (
+      currentWorld.campaignScene === 'tavern' || currentWorld.campaignScene === 'campaign_ending'
+    ) {
+      @if (currentWorld.campaignScene === 'campaign_ending') {
+        <p>Mara und Leni sind wieder vereint. Das Abenteuer ist fürs Erste beendet.</p>
+      }
+      @if (room(); as activeRoom) {
+        <app-token-map
+          [room]="activeRoom"
+          [roomId]="currentWorld.roomId"
+          [userId]="currentUserId()"
+          map="tavern"
         />
-        <figcaption>Tavernenkarte · Prototyp</figcaption>
-      </figure>
+      }
     } @else {
-      <p>Am Waldrand beginnt der Weg in den Düsterwald. Eine Karte für diesen Ort folgt noch.</p>
+      @if (currentWorld.campaignScene === 'baba_yaga_hut') {
+        <button
+          class="hut-map-toggle"
+          type="button"
+          [attr.aria-pressed]="mapView() === 'hut'"
+          (click)="toggleHutMap()"
+        >
+          {{ mapView() === 'hut' ? 'Waldkarte anzeigen' : 'Hütteninnenraum ansehen' }}
+        </button>
+      }
+      @if (currentWorld.campaignScene === 'baba_yaga_hut' && mapView() === 'hut') {
+        <p>Ein Blick in Baba Jagas Hütte. Die Umgebung bleibt über die Waldkarte erreichbar.</p>
+        @if (room(); as activeRoom) {
+          <app-token-map
+            [room]="activeRoom"
+            [roomId]="currentWorld.roomId"
+            [userId]="currentUserId()"
+            map="hut"
+          />
+        }
+      } @else {
+        <p>Der Marker zeigt den aktuellen Ort der Gruppe auf dem Weg durch den Düsterwald.</p>
+        @let point = mapPoint(currentWorld.campaignScene);
+        <figure class="map forest-map">
+          <div class="forest-map-visual">
+            <img
+              src="maps/duesterwald-2-5d.png"
+              alt="2,5D-Karte des Düsterwalds mit Waldrand, Lagerplatz, Steinbrücke, Waldlichtung und Baba Jagas Hütte"
+            />
+            <span
+              class="map-marker"
+              [style.left.%]="point.x"
+              [style.top.%]="point.y"
+              [attr.aria-label]="
+                'Aktueller Standort: ' +
+                currentLocation(currentWorld.campaignScene, currentWorld.startLocation)
+              "
+              [attr.title]="currentLocation(currentWorld.campaignScene, currentWorld.startLocation)"
+            ></span>
+          </div>
+          <figcaption>
+            Düsterwald · Aktueller Ort:
+            {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
+          </figcaption>
+        </figure>
+      }
     }
   }
 </section>

@@ -9,7 +9,17 @@ import {
   untracked,
 } from '@angular/core';
 import { CampaignService, DmScene } from '../../../core/campaign.service';
-import { CampaignScene, WorldService } from '../../../core/world.service';
+import { CampaignScene, campaignScenes, WorldService } from '../../../core/world.service';
+
+const sceneTitles: Record<CampaignScene, string> = {
+  tavern: 'Die kleine Taverne',
+  forest_edge: 'Waldrand',
+  forest_encounter: 'Düsterwald · Schattenwesen',
+  owl_bridge: 'Steinbrücke · Rätsel der Eule',
+  witch_clearing: 'Lichtung der Hütte',
+  baba_yaga_hut: 'Baba Jagas Hütte',
+  campaign_ending: 'Wieder in der Taverne',
+};
 
 @Component({
   selector: 'app-campaign-view',
@@ -30,6 +40,20 @@ export class CampaignView implements OnDestroy {
   protected readonly moving = signal(false);
   protected readonly error = signal('');
   protected readonly disconnected = signal(false);
+
+  protected title(scene: CampaignScene): string {
+    return sceneTitles[scene];
+  }
+
+  protected previousScene(scene: CampaignScene): CampaignScene | null {
+    const index = campaignScenes.indexOf(scene);
+    return index > 0 ? campaignScenes[index - 1] : null;
+  }
+
+  protected nextScene(scene: CampaignScene): CampaignScene | null {
+    const index = campaignScenes.indexOf(scene);
+    return index < campaignScenes.length - 1 ? campaignScenes[index + 1] : null;
+  }
 
   constructor() {
     effect(() => {
@@ -89,7 +113,13 @@ export class CampaignView implements OnDestroy {
   }
 
   protected async move(target: CampaignScene): Promise<void> {
-    if (this.moving() || !this.scene() || target === this.scene()?.scene) return;
+    const current = this.scene()?.scene;
+    if (
+      this.moving() ||
+      !current ||
+      (target !== this.previousScene(current) && target !== this.nextScene(current))
+    )
+      return;
     const version = this.version;
     ++this.request;
     this.moving.set(true);

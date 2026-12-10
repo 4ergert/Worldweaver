@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { CampaignScene } from './world.service';
+import { CampaignScene, isCampaignScene } from './world.service';
 
 export interface DmScene {
   scene: CampaignScene;
@@ -12,7 +12,7 @@ function parseScene(value: unknown): DmScene {
     typeof value !== 'object' ||
     value === null ||
     !('scene' in value) ||
-    (value.scene !== 'tavern' && value.scene !== 'forest_edge') ||
+    !isCampaignScene(value.scene) ||
     !('notes' in value) ||
     typeof value.notes !== 'string' ||
     !value.notes.trim()

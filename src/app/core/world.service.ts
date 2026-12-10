@@ -10,7 +10,28 @@ export interface GameWorld {
   campaignScene: CampaignScene;
 }
 
-export type CampaignScene = 'tavern' | 'forest_edge';
+export type CampaignScene =
+  | 'tavern'
+  | 'forest_edge'
+  | 'forest_encounter'
+  | 'owl_bridge'
+  | 'witch_clearing'
+  | 'baba_yaga_hut'
+  | 'campaign_ending';
+
+export const campaignScenes: readonly CampaignScene[] = [
+  'tavern',
+  'forest_edge',
+  'forest_encounter',
+  'owl_bridge',
+  'witch_clearing',
+  'baba_yaga_hut',
+  'campaign_ending',
+];
+
+export function isCampaignScene(value: unknown): value is CampaignScene {
+  return campaignScenes.some((scene) => scene === value);
+}
 
 function parseWorld(value: unknown): GameWorld {
   if (
@@ -30,7 +51,7 @@ function parseWorld(value: unknown): GameWorld {
     typeof value.startLocation !== 'string' ||
     !value.startLocation.trim() ||
     !('campaignScene' in value) ||
-    (value.campaignScene !== 'tavern' && value.campaignScene !== 'forest_edge')
+    !isCampaignScene(value.campaignScene)
   ) {
     throw new Error('Ungültige Weltdaten vom Server.');
   }

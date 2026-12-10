@@ -3,17 +3,22 @@
   @if (loading()) {
     <p role="status">Kampagne wird geladen …</p>
   } @else if (scene(); as current) {
-    <h3>Aktueller Ort: {{ current.scene === 'tavern' ? 'Die kleine Taverne' : 'Waldrand' }}</h3>
+    <h3>Aktuelle Szene: {{ title(current.scene) }}</h3>
     <p>Nur für die Spielleitung:</p>
     <p>{{ current.notes }}</p>
-    <button
-      type="button"
-      (click)="move(current.scene === 'tavern' ? 'forest_edge' : 'tavern')"
-      [disabled]="moving()"
-    >
-      {{ current.scene === 'tavern' ? 'Gruppe zum Waldrand führen' : 'Zur Taverne zurückkehren' }}
-    </button>
-    <p>Der Ortswechsel wird gespeichert und auf der gemeinsamen Karte angezeigt.</p>
+    <div class="scene-actions">
+      @if (previousScene(current.scene); as previous) {
+        <button type="button" (click)="move(previous)" [disabled]="moving()">
+          Zurück: {{ title(previous) }}
+        </button>
+      }
+      @if (nextScene(current.scene); as next) {
+        <button type="button" (click)="move(next)" [disabled]="moving()">
+          Weiter: {{ title(next) }}
+        </button>
+      }
+    </div>
+    <p>Szene und Ort werden gespeichert und auf der gemeinsamen Karte angezeigt.</p>
   }
   @if (disconnected()) {
     <p role="status">Kampagnenänderungen werden nicht automatisch aktualisiert.</p>

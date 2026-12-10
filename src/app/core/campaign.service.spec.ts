@@ -13,16 +13,16 @@ describe('CampaignService', () => {
   });
 
   it('lädt DM-Hinweise und speichert den gewählten Ort', async () => {
-    rpc.mockResolvedValue({ data: { scene: 'forest_edge', notes: 'Spuren' }, error: null });
+    rpc.mockResolvedValue({ data: { scene: 'forest_encounter', notes: 'Schatten' }, error: null });
     const service = TestBed.inject(CampaignService);
     await expect(service.load('A1B2C3D4E5')).resolves.toEqual({
-      scene: 'forest_edge',
-      notes: 'Spuren',
+      scene: 'forest_encounter',
+      notes: 'Schatten',
     });
-    await service.move('A1B2C3D4E5', 'forest_edge');
+    await service.move('A1B2C3D4E5', 'forest_encounter');
     expect(rpc).toHaveBeenCalledWith('set_campaign_scene', {
       room_code: 'A1B2C3D4E5',
-      target_scene: 'forest_edge',
+      target_scene: 'forest_encounter',
     });
   });
 

@@ -10,10 +10,33 @@ import {
 import { AuthService } from '../../core/auth.service';
 import { GameRoom, GameRoomService } from '../../core/game-room.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
-import { GameWorld, WorldService } from '../../core/world.service';
+import { CampaignScene, GameWorld, WorldService } from '../../core/world.service';
+import { TokenMapView } from './token-map/token-map';
+
+const locationNames: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, string> = {
+  forest_edge: 'Waldrand',
+  forest_encounter: 'Düsterwald',
+  owl_bridge: 'Steinbrücke',
+  witch_clearing: 'Waldlichtung',
+  baba_yaga_hut: 'Baba Jagas Hütte',
+};
+
+interface MapPoint {
+  x: number;
+  y: number;
+}
+
+const forestMapPoints: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, MapPoint> = {
+  forest_edge: { x: 13, y: 80 },
+  forest_encounter: { x: 18.5, y: 37.5 },
+  owl_bridge: { x: 53, y: 39.8 },
+  witch_clearing: { x: 68, y: 23.5 },
+  baba_yaga_hut: { x: 84.5, y: 9.5 },
+};
 
 @Component({
   selector: 'app-world-display',
+  imports: [TokenMapView],
   templateUrl: './world-display.html',
   styleUrl: './world-display.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +60,26 @@ export class WorldDisplay implements OnDestroy {
   protected readonly error = signal('');
   protected readonly selectionError = signal('');
   protected readonly worldConnection = signal<ParticipantConnection>('connecting');
+  protected readonly mapView = signal<'region' | 'hut'>('region');
+
+  protected currentUserId(): string {
+    return this.auth.user()?.id ?? '';
+  }
+
+  protected currentLocation(scene: CampaignScene, startLocation: string): string {
+    return scene === 'tavern' || scene === 'campaign_ending' ? startLocation : locationNames[scene];
+  }
+
+  protected mapPoint(scene: CampaignScene): MapPoint {
+    if (scene === 'tavern' || scene === 'campaign_ending') {
+      throw new Error(`Für die Szene "${scene}" gibt es keine Waldkartenposition.`);
+    }
+    return forestMapPoints[scene];
+  }
+
+  protected toggleHutMap(): void {
+    this.mapView.update((view) => (view === 'hut' ? 'region' : 'hut'));
+  }
 
   constructor() {
     effect(() => {
@@ -232,6 +275,9 @@ export class WorldDisplay implements OnDestroy {
         request !== this.requestVersion
       )
         return null;
+      if (this.world()?.campaignScene !== world.campaignScene) {
+        this.mapView.set(world.campaignScene === 'baba_yaga_hut' ? 'hut' : 'region');
+      }
       this.world.set(world);
       this.error.set('');
       return world;
