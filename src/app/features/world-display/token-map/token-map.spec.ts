@@ -251,6 +251,52 @@ describe('Figuren auf der Karte', () => {
     expect(fixture.nativeElement.querySelectorAll('.token')).toHaveLength(2);
   });
 
+  it('synchronisiert die freigegebenen Tavernenfiguren unabhängig von der Hütte', async () => {
+    let update: (() => void) | undefined;
+    const baba = { key: 'baba_yaga', name: 'Baba Jaga', visible: true, x: 44, y: 44 };
+    const leni = { key: 'leni', name: 'Leni', visible: true, x: 53, y: 38 };
+    npcs.watch.mockImplementation(
+      async (_id: string, observer: { onChange(): void; onConnection(status: string): void }) => {
+        update = observer.onChange;
+        observer.onConnection('connected');
+        return () => {};
+      },
+    );
+    const fixture = create();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(npcs.load).toHaveBeenCalledWith('room-1', 'tavern', true);
+    });
+    expect(fixture.nativeElement.querySelector('.token[title="Leni"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).toBeNull();
+    npcs.load.mockImplementation(async (_id: string, map: string) =>
+      map === 'tavern' ? [baba, leni] : [],
+    );
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.token[title="Leni"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).not.toBeNull();
+    });
+    const leniToken = fixture.nativeElement.querySelector('.token[title="Leni"]') as HTMLButtonElement;
+    expect(leniToken.disabled).toBe(true);
+    fixture.componentRef.setInput('room', { code: room.code, role: 'dm', name: room.name });
+    fixture.detectChanges();
+    leniToken.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await vi.waitFor(() =>
+      expect(npcs.move).toHaveBeenCalledWith(room.code, 'tavern', 'leni', 54, 38),
+    );
+    await fixture.whenStable();
+    fixture.componentRef.setInput('map', 'hut');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(npcs.load).toHaveBeenCalledWith('room-1', 'hut', true);
+      expect(fixture.nativeElement.querySelector('.token[title="Leni"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).toBeNull();
+    });
+  });
+
   it('synchronisiert sichtbare Hüttenfiguren und lässt nur die Spielleitung sie bewegen', async () => {
     let update: (() => void) | undefined;
     npcs.watch.mockImplementation(

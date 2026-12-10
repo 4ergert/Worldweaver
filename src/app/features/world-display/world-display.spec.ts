@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../core/auth.service';
+import { CampaignFinaleService } from '../../core/campaign-finale.service';
 import { ForestForkService } from '../../core/forest-fork.service';
 import { GlowMushroomsService } from '../../core/glow-mushrooms.service';
 import { forestWaypointList } from '../../core/forest-waypoints';
@@ -26,6 +27,7 @@ describe('Weltkarte', () => {
   const fork = { load: vi.fn(), watch: vi.fn(), select: vi.fn() };
   const bridge = { load: vi.fn(), watch: vi.fn() };
   const mushrooms = { load: vi.fn(), watch: vi.fn(), setCollected: vi.fn() };
+  const finale = { load: vi.fn(), watch: vi.fn(), setVisible: vi.fn() };
   const firstRoom = { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' };
   const firstWorld = {
     roomId: 'c49048c2-c0e0-4b1f-adc0-e9192ac5454f',
@@ -60,6 +62,8 @@ describe('Weltkarte', () => {
       { id: 2, visible: true, collected: false },
     ]);
     mushrooms.watch.mockResolvedValue(() => {});
+    finale.load.mockResolvedValue({ text: null });
+    finale.watch.mockResolvedValue(() => {});
     tokens.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
       observer.onChange();
       return () => {};
@@ -89,6 +93,7 @@ describe('Weltkarte', () => {
         { provide: ForestForkService, useValue: fork },
         { provide: OwlBridgeService, useValue: bridge },
         { provide: GlowMushroomsService, useValue: mushrooms },
+        { provide: CampaignFinaleService, useValue: finale },
       ],
     });
   });
@@ -490,29 +495,39 @@ describe('Weltkarte', () => {
     },
   );
 
-  it.each([
-    ['campaign_ending', 'Die kleine Taverne', 'Mara und Leni sind wieder vereint.', false],
-  ] as const)(
-    'zeigt Spieler:innen am Ort %s eine passende Karte ohne DM-Hinweise',
-    async (scene, location, copy, hasForestMap) => {
-      worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: scene });
-      const fixture = TestBed.createComponent(WorldDisplay);
+  it('zeigt den Abschluss erst nach Freigabe und auch auf der Waldübersicht', async () => {
+    let update: (() => void) | undefined;
+    finale.watch.mockImplementation(
+      async (_id: string, observer: { onChange(): void; onConnection(status: string): void }) => {
+        update = observer.onChange;
+        observer.onConnection('connected');
+        return () => {};
+      },
+    );
+    worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: 'campaign_ending' });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
       fixture.detectChanges();
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(fixture.nativeElement.textContent).toContain(`Aktueller Ort: ${location}`);
-      });
-      expect(fixture.nativeElement.textContent).toContain(copy);
-      expect(fixture.nativeElement.textContent).not.toContain('Schattenwesen greifen an');
-      expect(fixture.nativeElement.textContent).not.toContain('Was bin ich?');
-      expect(fixture.nativeElement.querySelector('.forest-map img') !== null).toBe(hasForestMap);
-      if (hasForestMap) {
-        expect(fixture.nativeElement.querySelector('.map-marker')?.getAttribute('aria-label')).toBe(
-          `Aktueller Standort: ${location}`,
-        );
-      }
-    },
-  );
+      expect(fixture.nativeElement.textContent).toContain('Aktueller Ort: Die kleine Taverne');
+      expect(finale.load).toHaveBeenCalledWith(firstRoom.code);
+    });
+    expect(fixture.nativeElement.querySelector('.finale')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Mara und Leni sind wieder vereint');
+    expect(fixture.nativeElement.textContent).not.toContain('Was bin ich?');
+    finale.load.mockResolvedValue({ text: 'Ein ruhiger Abend in der Taverne.' });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.finale')?.textContent)
+        .toContain('Ein ruhiger Abend in der Taverne.');
+    });
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.forest-map img')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.finale')?.textContent)
+      .toContain('Ein ruhiger Abend in der Taverne.');
+  });
 
   it('entfernt die Weltdaten bei Entzug der Mitgliedschaft', async () => {
     let membership: MembershipObserver | undefined;

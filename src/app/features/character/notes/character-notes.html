@@ -1,0 +1,41 @@
+<p>Nur du kannst diese Notizen lesen.</p>
+@if (loading()) {
+  <p role="status">Notizen werden geladen …</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (!loading() && !notes()) {
+  <button type="button" (click)="load(roomCode())">Notizen erneut laden</button>
+} @else if (notes(); as saved) {
+  @if (editing()) {
+    <form (submit)="save(); $event.preventDefault()">
+      <label for="character-notes">Deine Notizen</label>
+      <textarea
+        id="character-notes"
+        [formControl]="draft"
+        maxlength="5000"
+        rows="8"
+        [readOnly]="saving()"
+      ></textarea>
+      <p>{{ draft.value.length }} / 5000 Zeichen</p>
+      @if (conflict()) {
+        <button type="button" (click)="load(roomCode())" [disabled]="saving()">
+          Entwurf verwerfen und gespeicherte Notiz laden
+        </button>
+      } @else {
+        <button type="submit" [disabled]="saving()">Notizen speichern</button>
+        <button type="button" (click)="editing.set(false); error.set('')" [disabled]="saving()">
+          Abbrechen
+        </button>
+      }
+    </form>
+  } @else {
+    @if (saved.text) {
+      <p class="saved-notes">{{ saved.text }}</p>
+    } @else {
+      <p>Du hast noch keine Notizen.</p>
+    }
+    <button type="button" (click)="edit()">Notizen bearbeiten</button>
+  }
+}

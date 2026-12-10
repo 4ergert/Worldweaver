@@ -281,18 +281,6 @@ dd {
   font-size: 0.9rem;
 }
 
-.inventory-slots {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
-}
-
-.inventory-slots span {
-  aspect-ratio: 3 / 4;
-  border: 1px solid #514846;
-  background: #070708;
-}
-
 .closing-ornament {
   width: 100%;
   aspect-ratio: 910 / 140;

@@ -80,6 +80,9 @@
         />
         <app-glow-mushrooms [roomCode]="roomCode()" [roomId]="selectedRoomId" mode="dm" />
       }
+      @if (current.scene === 'campaign_ending') {
+        <app-campaign-finale [roomCode]="roomCode()" [roomId]="selectedRoomId" mode="dm" />
+      }
     }
     <h3>Waldnebel</h3>
     <p>Nur für die Spielleitung: vollständige Karte und Freigabe der Bereiche für die Gruppe.</p>

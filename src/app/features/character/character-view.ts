@@ -9,10 +9,24 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameRoom, GameRoomService } from '../../core/game-room.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
+import {
+  CHARACTER_CLASSES,
+  CHARACTER_SPECIES,
+  Character,
+  CharactersService,
+} from '../../core/characters.service';
+import { InventoryView } from './inventory/inventory-view';
+import { CharacterNotesView } from './notes/character-notes';
+
+function statControl(min = 0): FormControl<number | null> {
+  return new FormControl<number | null>(null, [
+    Validators.min(min), Validators.max(100), Validators.pattern(/^\d+$/),
+  ]);
+}
 
 @Component({
   selector: 'app-character-view',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, InventoryView, CharacterNotesView],
   templateUrl: './character-view.html',
   styleUrl: './character-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,12 +34,37 @@ import { ParticipantConnection, ParticipantsService } from '../../core/participa
 export class CharacterView implements OnInit, OnDestroy {
   private readonly rooms = inject(GameRoomService);
   private readonly participantsService = inject(ParticipantsService);
+  private readonly characters = inject(CharactersService);
   private stopWatching?: () => void;
   private stopPresenceWatching?: () => void;
   private watchVersion = 0;
   private presenceVersion = 0;
   private presencePending = false;
   private destroyed = false;
+  private characterVersion = 0;
+  protected readonly speciesOptions = CHARACTER_SPECIES;
+  protected readonly classOptions = CHARACTER_CLASSES;
+  protected readonly character = signal<Character | null>(null);
+  protected readonly characterLoading = signal(false);
+  protected readonly characterSaving = signal(false);
+  protected readonly characterError = signal('');
+  protected readonly characterEditing = signal(false);
+  protected readonly characterForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(60)],
+    }),
+    species: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    characterClass: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    hpCurrent: statControl(),
+    hpMax: statControl(1),
+    strength: statControl(),
+    dexterity: statControl(),
+    constitution: statControl(),
+    intelligence: statControl(),
+    wisdom: statControl(),
+    charisma: statControl(),
+  });
   protected readonly room = signal<GameRoom | null>(null);
   protected readonly groups = signal<GameRoom[]>([]);
   protected readonly joining = signal(false);
@@ -114,6 +153,7 @@ export class CharacterView implements OnInit, OnDestroy {
 
   private openRoom(room: GameRoom): void {
     this.room.set(room);
+    if (room.role === 'player') void this.loadCharacter(room.code);
     this.selectionError.set('');
     try {
       this.rooms.rememberRoom(room);
@@ -124,6 +164,67 @@ export class CharacterView implements OnInit, OnDestroy {
       );
     }
     void this.watchMembership(room.code);
+  }
+
+  protected async loadCharacter(code: string): Promise<void> {
+    const version = ++this.characterVersion;
+    this.character.set(null);
+    this.characterForm.reset();
+    this.characterEditing.set(false);
+    this.characterSaving.set(false);
+    this.characterError.set('');
+    this.characterLoading.set(true);
+    try {
+      const character = await this.characters.load(code);
+      if (this.destroyed || version !== this.characterVersion) return;
+      this.character.set(character);
+      if (character) this.characterForm.setValue(character);
+    } catch (error) {
+      if (this.destroyed || version !== this.characterVersion) return;
+      console.error('Charakter konnte nicht geladen werden:', error);
+      this.characterError.set('Der Charakter konnte nicht geladen werden. Bitte versuche es erneut.');
+    } finally {
+      if (!this.destroyed && version === this.characterVersion) this.characterLoading.set(false);
+    }
+  }
+
+  protected editCharacter(): void {
+    const character = this.character();
+    if (character) this.characterForm.setValue(character);
+    else this.characterForm.reset();
+    this.characterError.set('');
+    this.characterEditing.set(true);
+  }
+
+  protected async saveCharacter(): Promise<void> {
+    const room = this.room();
+    if (!room || room.role !== 'player' || this.characterSaving()) return;
+    const values = this.characterForm.getRawValue();
+    if (this.characterForm.invalid || !values.name.trim()) {
+      this.characterError.set('Bitte prüfe Name, Volk, Klasse und die Wertebereiche.');
+      return;
+    }
+    if (values.hpCurrent !== null && values.hpMax !== null && values.hpCurrent > values.hpMax) {
+      this.characterError.set('Die aktuellen Lebenspunkte dürfen die maximalen nicht überschreiten.');
+      return;
+    }
+    const version = this.characterVersion;
+    const character = values;
+    character.name = character.name.trim();
+    this.characterSaving.set(true);
+    this.characterError.set('');
+    try {
+      await this.characters.save(room.code, character);
+      if (this.destroyed || version !== this.characterVersion) return;
+      this.character.set(character);
+      this.characterEditing.set(false);
+    } catch (error) {
+      if (this.destroyed || version !== this.characterVersion) return;
+      console.error('Charakter konnte nicht gespeichert werden:', error);
+      this.characterError.set('Der Charakter konnte nicht gespeichert werden. Bitte versuche es erneut.');
+    } finally {
+      if (!this.destroyed && version === this.characterVersion) this.characterSaving.set(false);
+    }
   }
 
   protected async watchMembership(code: string): Promise<void> {
@@ -154,6 +255,13 @@ export class CharacterView implements OnInit, OnDestroy {
           this.stopWatching = undefined;
           this.stopPresence();
           this.room.set(null);
+          this.characterVersion++;
+          this.character.set(null);
+          this.characterForm.reset();
+          this.characterLoading.set(false);
+          this.characterSaving.set(false);
+          this.characterEditing.set(false);
+          this.characterError.set('');
           this.groups.update((groups) => groups.filter((group) => group.code !== code));
           this.joining.set(true);
           this.error.set(
@@ -225,6 +333,7 @@ export class CharacterView implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.characterVersion++;
     this.watchVersion++;
     this.stopWatching?.();
     this.stopPresence();

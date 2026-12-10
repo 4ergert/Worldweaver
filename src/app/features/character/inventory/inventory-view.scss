@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+.error {
+  color: #ffb6a5;
+}
+ul {
+  padding-left: 1.2rem;
+}
+li {
+  margin-bottom: 0.6rem;
+}
+li button {
+  margin-left: 0.4rem;
+}
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+input {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #b88d70;
+  border-radius: 0.25rem;
+  background: #171213;
+  color: #f3eadc;
+  font: inherit;
+}
+form button {
+  justify-self: start;
+}

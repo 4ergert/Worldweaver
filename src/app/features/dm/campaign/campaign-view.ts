@@ -20,6 +20,7 @@ import { NpcControls } from './npc-controls';
 import { ForestForkView } from '../../world-display/forest-fork/forest-fork';
 import { GlowMushroomsView } from '../../world-display/glow-mushrooms/glow-mushrooms';
 import { OwlBridgeView } from '../../world-display/owl-bridge/owl-bridge';
+import { CampaignFinaleView } from '../../world-display/campaign-finale/campaign-finale';
 
 const sceneTitles: Record<CampaignScene, string> = {
   tavern: 'Die kleine Taverne',
@@ -34,7 +35,7 @@ const sceneTitles: Record<CampaignScene, string> = {
 
 @Component({
   selector: 'app-campaign-view',
-  imports: [NpcControls, ForestForkView, GlowMushroomsView, OwlBridgeView],
+  imports: [NpcControls, ForestForkView, GlowMushroomsView, OwlBridgeView, CampaignFinaleView],
   templateUrl: './campaign-view.html',
   styleUrl: './campaign-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

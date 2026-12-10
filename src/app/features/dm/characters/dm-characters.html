@@ -1,0 +1,43 @@
+<div class="card">
+  <h2>Charaktere der Gruppe</h2>
+  <p>Nur du und die jeweilige Person können diese Angaben sehen.</p>
+  @if (loading()) {
+    <p role="status">Charaktere werden geladen …</p>
+  } @else if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else if (characters(); as players) {
+    @if (players.length) {
+      <ul>
+        @for (character of players; track $index) {
+          <li>
+            {{ character.playerName }}: {{ character.name }} · {{ character.species }} ·
+            {{ character.characterClass }}
+            <p>
+              Lebenspunkte: {{ character.hpCurrent ?? '–' }} / {{ character.hpMax ?? '–' }}<br />
+              Stärke: {{ character.strength ?? '–' }} · Geschicklichkeit:
+              {{ character.dexterity ?? '–' }} · Konstitution: {{ character.constitution ?? '–'
+              }}<br />
+              Intelligenz: {{ character.intelligence ?? '–' }} · Weisheit:
+              {{ character.wisdom ?? '–' }} · Charisma: {{ character.charisma ?? '–' }}
+            </p>
+            <p>
+              Inventar:
+              @if (character.inventory.length) {
+                @for (item of character.inventory; track item.id; let last = $last) {
+                  {{ item.name }} × {{ item.quantity }}{{ last ? '' : ', ' }}
+                }
+              } @else {
+                leer
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Noch keine Charaktere erstellt.</p>
+    }
+  }
+  <button type="button" (click)="load(roomCode())" [disabled]="loading()">
+    Charaktere aktualisieren
+  </button>
+</div>

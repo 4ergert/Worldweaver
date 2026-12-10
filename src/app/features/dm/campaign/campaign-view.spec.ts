@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { CampaignService } from '../../../core/campaign.service';
+import { CampaignFinaleService } from '../../../core/campaign-finale.service';
 import { ForestForkService } from '../../../core/forest-fork.service';
 import { GlowMushroomsService } from '../../../core/glow-mushrooms.service';
 import { WorldService } from '../../../core/world.service';
@@ -13,6 +14,7 @@ describe('Kampagnensteuerung', () => {
   const forkService = { load: vi.fn(), watch: vi.fn(), setHintVisible: vi.fn() };
   const bridgeService = { load: vi.fn(), watch: vi.fn(), setState: vi.fn() };
   const mushroomService = { load: vi.fn(), watch: vi.fn(), setCollected: vi.fn(), setThirdVisible: vi.fn() };
+  const finaleService = { load: vi.fn(), watch: vi.fn(), setVisible: vi.fn() };
   const worlds = {
     load: vi.fn(),
     watch: vi.fn(),
@@ -45,6 +47,8 @@ describe('Kampagnensteuerung', () => {
       { id: 3, visible: false, collected: false },
     ]);
     mushroomService.watch.mockResolvedValue(() => {});
+    finaleService.load.mockResolvedValue({ text: null });
+    finaleService.watch.mockResolvedValue(() => {});
     worlds.load.mockResolvedValue(defaultWorld);
     worlds.watch.mockResolvedValue(() => {});
     TestBed.configureTestingModule({
@@ -56,6 +60,7 @@ describe('Kampagnensteuerung', () => {
         { provide: ForestForkService, useValue: forkService },
         { provide: OwlBridgeService, useValue: bridgeService },
         { provide: GlowMushroomsService, useValue: mushroomService },
+        { provide: CampaignFinaleService, useValue: finaleService },
       ],
     });
   });
@@ -108,6 +113,18 @@ describe('Kampagnensteuerung', () => {
       expect(fixture.nativeElement.textContent).toContain('Großes Schattenwesen ausblenden');
     });
     expect(mushroomService.load).toHaveBeenCalledWith('A1B2C3D4E5', true);
+  });
+
+  it('zeigt die Freigabe für den Abschluss in der letzten Szene', async () => {
+    campaign.load.mockResolvedValue(ending);
+    const fixture = TestBed.createComponent(CampaignView);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Abschlusstext einblenden');
+    });
+    expect(finaleService.load).toHaveBeenCalledWith('A1B2C3D4E5');
   });
 
   it('zeigt die Eulensteuerung und lässt den Szenenwechsel unabhängig vom Brückenstatus zu', async () => {

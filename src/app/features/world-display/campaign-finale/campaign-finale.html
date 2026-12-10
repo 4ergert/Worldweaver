@@ -1,0 +1,28 @@
+@if (mode() === 'dm') {
+  <h3>Kampagnenabschluss</h3>
+}
+@if (connection() === 'connecting') {
+  <p role="status">Kampagnenabschluss wird verbunden …</p>
+}
+@if (connection() === 'disconnected') {
+  <p role="status">Änderungen am Kampagnenabschluss werden nicht automatisch aktualisiert.</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (connection() === 'disconnected' || error()) {
+  <button type="button" (click)="retry()" [disabled]="saving()">Abschluss erneut laden</button>
+}
+@if (state(); as finale) {
+  @if (mode() === 'dm') {
+    <p>Der Abschlusstext ist für die Gruppe {{ finale.text ? 'sichtbar' : 'verborgen' }}.</p>
+    <button type="button" (click)="setVisible(!finale.text)" [disabled]="saving()">
+      Abschlusstext {{ finale.text ? 'ausblenden' : 'einblenden' }}
+    </button>
+  } @else if (finale.text) {
+    <section class="finale" aria-live="polite">
+      <h3>Das Licht im Düsterwald · Abschluss</h3>
+      <p>{{ finale.text }}</p>
+    </section>
+  }
+}

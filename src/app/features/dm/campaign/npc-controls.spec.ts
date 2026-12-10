@@ -38,6 +38,32 @@ describe('Tavernenfiguren', () => {
     return fixture;
   }
 
+  it('blendet Leni und Baba Jaga für die Rückkehr zur Taverne einzeln ein', async () => {
+    const baba = { key: 'baba_yaga', name: 'Baba Jaga', visible: false, x: 44, y: 44 };
+    const leni = { key: 'leni', name: 'Leni', visible: false, x: 53, y: 38 };
+    npcs.load.mockResolvedValue([baba, forester, leni, mara]);
+    const fixture = create();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Baba Jaga einblenden');
+      expect(fixture.nativeElement.textContent).toContain('Leni einblenden');
+      expect(fixture.nativeElement.textContent).toContain('Mara ausblenden');
+    });
+    npcs.load.mockResolvedValue([baba, forester, { ...leni, visible: true }, mara]);
+    fixture.nativeElement.querySelectorAll('li button')[2].click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Leni ausblenden');
+    });
+    expect(npcs.setVisible).toHaveBeenCalledWith('A1B2C3D4E5', 'tavern', 'leni', true);
+    expect(fixture.nativeElement.textContent).toContain('Baba Jaga einblenden');
+    npcs.load.mockResolvedValue([{ ...baba, visible: true }, forester, { ...leni, visible: true }, mara]);
+    fixture.nativeElement.querySelectorAll('li button')[0].click();
+    await vi.waitFor(() =>
+      expect(npcs.setVisible).toHaveBeenLastCalledWith('A1B2C3D4E5', 'tavern', 'baba_yaga', true),
+    );
+  });
+
   it('blendet Baba Jaga und Leni auf der Hüttenkarte einzeln ein', async () => {
     const figures = [
       { key: 'baba_yaga', name: 'Baba Jaga', visible: false, x: 39, y: 42 },

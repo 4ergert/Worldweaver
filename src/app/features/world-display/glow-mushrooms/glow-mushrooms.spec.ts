@@ -108,6 +108,18 @@ describe('Glühpilze', () => {
     expect(fixture.componentInstance.state()?.[0].collected).toBe(false);
   });
 
+  it('erklärt, dass zum Einsammeln ein eigener Charakter erforderlich ist', async () => {
+    service.setCollected.mockRejectedValue({
+      code: 'P0001', message: 'Active player character required',
+    });
+    const fixture = create('map');
+    await vi.waitFor(() => expect(fixture.componentInstance.state()).not.toBeNull());
+    await fixture.componentInstance.collect(1);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('benötigst du einen eigenen Charakter');
+    expect(fixture.componentInstance.state()?.[0].collected).toBe(false);
+  });
+
   it('verwirft verspätete Daten nach einem Gruppenwechsel', async () => {
     let resolveOld:
       ((value: { id: number; visible: boolean; collected: boolean }[]) => void) | undefined;

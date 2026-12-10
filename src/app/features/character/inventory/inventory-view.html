@@ -1,0 +1,66 @@
+@if (connection() === 'connecting') {
+  <p role="status">Inventar wird verbunden …</p>
+} @else if (connection() === 'disconnected') {
+  <p role="status">Das Inventar wird nicht automatisch aktualisiert.</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (connection() === 'disconnected' || (error() && !editing())) {
+  <button type="button" (click)="retry()" [disabled]="saving()">Inventar erneut verbinden</button>
+}
+@if (items(); as inventory) {
+  @if (inventory.length) {
+    <ul>
+      @for (item of inventory; track item.id) {
+        <li>
+          <span>{{ item.name }} × {{ item.quantity }}</span>
+          @if (item.mushroomId !== null) {
+            <span> (gesammelt)</span>
+          } @else {
+            <button
+              type="button"
+              (click)="edit(item)"
+              [disabled]="saving()"
+              [attr.aria-label]="item.name + ' bearbeiten'"
+            >
+              Bearbeiten
+            </button>
+          }
+          <button
+            type="button"
+            (click)="remove(item)"
+            [disabled]="saving()"
+            [attr.aria-label]="item.name + ' entfernen'"
+          >
+            Entfernen
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p>Dein Inventar ist leer.</p>
+  }
+  @if (editing()) {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label for="item-name">Gegenstand</label>
+      <input id="item-name" formControlName="name" maxlength="80" [readOnly]="saving()" />
+      <label for="item-quantity">Anzahl</label>
+      <input
+        id="item-quantity"
+        type="number"
+        formControlName="quantity"
+        min="1"
+        max="9999"
+        step="1"
+        [readOnly]="saving()"
+      />
+      <button type="submit" [disabled]="saving()">Gegenstand speichern</button>
+      <button type="button" (click)="editing.set(false); error.set('')" [disabled]="saving()">
+        Abbrechen
+      </button>
+    </form>
+  } @else {
+    <button type="button" (click)="edit()" [disabled]="saving()">Gegenstand hinzufügen</button>
+  }
+}

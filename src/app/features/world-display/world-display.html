@@ -43,7 +43,9 @@
       Aktueller Ort: {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
     </h2>
     @if (currentWorld.campaignScene === 'campaign_ending') {
-      <p>Mara und Leni sind wieder vereint. Das Abenteuer ist fürs Erste beendet.</p>
+      @if (room(); as activeRoom) {
+        <app-campaign-finale [roomCode]="activeRoom.code" [roomId]="currentWorld.roomId" mode="map" />
+      }
     }
     @let detailMap = sceneMap(currentWorld.campaignScene);
     @if (detailMap) {

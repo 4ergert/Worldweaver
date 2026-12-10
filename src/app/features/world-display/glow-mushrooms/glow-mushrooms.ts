@@ -136,7 +136,15 @@ export class GlowMushroomsView implements OnDestroy {
     } catch (error) {
       if (version !== this.version) return;
       console.error('Glühpilze konnten nicht gespeichert werden:', error);
-      this.error.set('Die Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.');
+      if (
+        typeof error === 'object' && error !== null && 'code' in error &&
+        error.code === 'P0001' && 'message' in error &&
+        error.message === 'Active player character required'
+      ) {
+        this.error.set('Zum Einsammeln benötigst du einen eigenen Charakter in dieser Gruppe.');
+      } else {
+        this.error.set('Die Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.');
+      }
     } finally {
       if (version === this.version) this.saving.set(false);
     }
