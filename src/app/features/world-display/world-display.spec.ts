@@ -24,6 +24,8 @@ describe('Weltkarte', () => {
     description: 'Nebel und Ruinen',
     startLocation: 'Die kleine Taverne',
     campaignScene: 'tavern',
+    sharedMapView: 'detail',
+    sharedMapViewVersion: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b',
   };
 
   beforeEach(() => {
@@ -64,6 +66,114 @@ describe('Weltkarte', () => {
         { provide: MapTokensService, useValue: tokens },
       ],
     });
+  });
+
+  it('synchronisiert die gemeinsame Ansicht und erlaubt eine lokale Abweichung', async () => {
+    let update: (() => void) | undefined;
+    worlds.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
+      update = observer.onChange;
+      return () => {};
+    });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.scene-map-toggle')).not.toBeNull();
+    });
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.forest-map')).not.toBeNull();
+
+    worlds.load.mockResolvedValue({ ...firstWorld, description: 'Andere Beschreibung' });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Andere Beschreibung');
+    });
+    expect(fixture.nativeElement.querySelector('.forest-map')).not.toBeNull();
+
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      sharedMapView: 'detail',
+      sharedMapViewVersion: 'ed8c4144-dfa6-4e51-9079-f6969aebea97',
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-map')).toBeNull();
+    });
+
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      sharedMapView: 'region',
+      sharedMapViewVersion: 'cdfe5955-d366-4788-a8bc-a738701f8e12',
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-map')).not.toBeNull();
+    });
+    expect(fixture.nativeElement.textContent).toContain('Gemeinsame Ansicht: Waldübersicht');
+  });
+
+  it('stellt die gespeicherte gemeinsame Ansicht beim Laden wieder her', async () => {
+    worlds.load.mockResolvedValue({ ...firstWorld, sharedMapView: 'region' });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-map')).not.toBeNull();
+    });
+  });
+
+  it('übernimmt die gemeinsame Ansicht erneut nach Verbindungsabbruch und Szenenwechsel', async () => {
+    let update: (() => void) | undefined;
+    let connection: ((status: string) => void) | undefined;
+    worlds.watch.mockImplementation(
+      async (_id: string, observer: { onChange(): void; onConnection(status: string): void }) => {
+        update = observer.onChange;
+        connection = observer.onConnection;
+        connection('connected');
+        return () => {};
+      },
+    );
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.scene-map-toggle')).not.toBeNull();
+    });
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
+    connection?.('disconnected');
+    connection?.('connected');
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-map')).toBeNull();
+    });
+
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      sharedMapView: 'region',
+      sharedMapViewVersion: 'cdfe5955-d366-4788-a8bc-a738701f8e12',
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.forest-map')).not.toBeNull();
+    });
+    worlds.load.mockResolvedValue({
+      ...firstWorld,
+      campaignScene: 'forest_edge',
+      sharedMapView: 'region',
+      sharedMapViewVersion: 'cdfe5955-d366-4788-a8bc-a738701f8e12',
+    });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Aktueller Ort: Waldrand');
+    });
+    expect(fixture.nativeElement.querySelector('.forest-map')).not.toBeNull();
   });
 
   it('zeigt Gruppenmitgliedern die gespeicherte Welt und aktualisiert nach Änderungen', async () => {
@@ -120,11 +230,18 @@ describe('Weltkarte', () => {
       expect(fixture.nativeElement.textContent).toContain('Aktueller Ort: Waldrand');
     });
     expect(fixture.nativeElement.querySelector('img[src="maps/taverne-2-5d.png"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('img[src="maps/waldrand-2-5d.png"]')).not.toBeNull();
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
+    fixture.detectChanges();
     const mapImage = fixture.nativeElement.querySelector('.forest-map img') as HTMLImageElement;
     expect(mapImage.getAttribute('src')).toBe('maps/duesterwald-2-5d.png');
+    expect(fixture.nativeElement.querySelectorAll('.waypoints li')).toHaveLength(7);
+    expect(
+      fixture.nativeElement.querySelector('.waypoints [aria-current="location"]').textContent,
+    ).toContain('Spuren am Waldrand');
     let marker = fixture.nativeElement.querySelector('.map-marker') as HTMLElement;
     expect(marker.getAttribute('aria-label')).toBe('Aktueller Standort: Waldrand');
-    expect(marker.style.left).toBe('13%');
+    expect(marker.style.left).toBe('24%');
 
     worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: 'baba_yaga_hut' });
     update?.();
@@ -135,13 +252,13 @@ describe('Weltkarte', () => {
       ).not.toBeNull();
     });
     expect(fixture.nativeElement.querySelector('.forest-map img')).toBeNull();
-    fixture.nativeElement.querySelector('.hut-map-toggle').click();
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
     await vi.waitFor(() => {
       fixture.detectChanges();
       marker = fixture.nativeElement.querySelector('.map-marker') as HTMLElement;
       expect(marker.getAttribute('aria-label')).toBe('Aktueller Standort: Baba Jagas Hütte');
     });
-    expect(marker.style.left).toBe('84.5%');
+    expect(marker.style.left).toBe('78.1%');
   });
 
   it('zeigt die Hütteninnenkarte bei direktem Einstieg und lässt zur Waldkarte wechseln', async () => {
@@ -159,7 +276,7 @@ describe('Weltkarte', () => {
     ) as HTMLImageElement;
     expect(hutImage.getAttribute('src')).toBe('maps/baba-jaga-huette-2-5d.png');
     expect(fixture.nativeElement.textContent).not.toContain('Leni ist unverletzt');
-    fixture.nativeElement.querySelector('.hut-map-toggle').click();
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.forest-map img')).not.toBeNull();
@@ -170,10 +287,60 @@ describe('Weltkarte', () => {
   });
 
   it.each([
-    ['forest_edge', 'Waldrand', 'Der Marker zeigt den aktuellen Ort', true],
-    ['forest_encounter', 'Düsterwald', 'Der Marker zeigt den aktuellen Ort', true],
-    ['owl_bridge', 'Steinbrücke', 'Der Marker zeigt den aktuellen Ort', true],
-    ['witch_clearing', 'Waldlichtung', 'Der Marker zeigt den aktuellen Ort', true],
+    ['tavern', '15.4%', '80.5%'],
+    ['forest_edge', '24%', '55.7%'],
+    ['forest_encounter', '39%', '44%'],
+    ['forest_fork', '55.3%', '52.7%'],
+    ['owl_bridge', '65.1%', '39.8%'],
+    ['baba_yaga_hut', '78.1%', '25.4%'],
+    ['glow_mushrooms', '92.1%', '15.1%'],
+    ['campaign_ending', '15.4%', '80.5%'],
+  ] as const)('zeigt den Wegpunkt %s an der passenden Kartenposition', async (scene, x, y) => {
+    worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: scene });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.scene-map-toggle')).not.toBeNull();
+    });
+    fixture.nativeElement.querySelector('.scene-map-toggle').click();
+    fixture.detectChanges();
+    const marker = fixture.nativeElement.querySelector('.map-marker') as HTMLElement;
+    expect(marker.style.left).toBe(x);
+    expect(marker.style.top).toBe(y);
+  });
+
+  it.each([
+    ['forest_edge', 'Waldrand', 'maps/waldrand-2-5d.png'],
+    ['forest_encounter', 'Düsterwald', 'maps/waldkampf-2-5d.png'],
+    ['forest_fork', 'Weggabelung', 'maps/weggabelung-2-5d.png'],
+    ['owl_bridge', 'Steinbrücke', 'maps/steinbruecke-2-5d.png'],
+    ['glow_mushrooms', 'Glühpilzlichtung', 'maps/gluehpilze-2-5d.png'],
+  ] as const)(
+    'zeigt für %s die Szenenkarte und ermöglicht den Wechsel zur Waldübersicht',
+    async (scene, location, image) => {
+      worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: scene });
+      const fixture = TestBed.createComponent(WorldDisplay);
+      fixture.detectChanges();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain(`Aktueller Ort: ${location}`);
+        expect(fixture.nativeElement.querySelector(`img[src="${image}"]`)).not.toBeNull();
+      });
+      expect(fixture.nativeElement.textContent).not.toContain('Was bin ich?');
+      expect(tokens.load).toHaveBeenCalledWith(firstWorld.roomId, scene);
+      fixture.nativeElement.querySelector('.scene-map-toggle').click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.map-marker')?.getAttribute('aria-label')).toBe(
+        `Aktueller Standort: ${location}`,
+      );
+      fixture.nativeElement.querySelector('.scene-map-toggle').click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector(`img[src="${image}"]`)).not.toBeNull();
+    },
+  );
+
+  it.each([
     ['campaign_ending', 'Die kleine Taverne', 'Mara und Leni sind wieder vereint.', false],
   ] as const)(
     'zeigt Spieler:innen am Ort %s eine passende Karte ohne DM-Hinweise',

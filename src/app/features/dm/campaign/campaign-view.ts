@@ -9,15 +9,21 @@ import {
   untracked,
 } from '@angular/core';
 import { CampaignService, DmScene } from '../../../core/campaign.service';
-import { CampaignScene, campaignScenes, WorldService } from '../../../core/world.service';
+import {
+  CampaignScene,
+  campaignScenes,
+  SharedMapView,
+  WorldService,
+} from '../../../core/world.service';
 
 const sceneTitles: Record<CampaignScene, string> = {
   tavern: 'Die kleine Taverne',
   forest_edge: 'Waldrand',
   forest_encounter: 'Düsterwald · Schattenwesen',
+  forest_fork: 'Die Weggabelung',
   owl_bridge: 'Steinbrücke · Rätsel der Eule',
-  witch_clearing: 'Lichtung der Hütte',
   baba_yaga_hut: 'Baba Jagas Hütte',
+  glow_mushrooms: 'Die Glühpilze',
   campaign_ending: 'Wieder in der Taverne',
 };
 
@@ -38,6 +44,8 @@ export class CampaignView implements OnDestroy {
   protected readonly scene = signal<DmScene | null>(null);
   protected readonly loading = signal(true);
   protected readonly moving = signal(false);
+  protected readonly viewSaving = signal(false);
+  protected readonly sharedView = signal<SharedMapView | null>(null);
   protected readonly error = signal('');
   protected readonly disconnected = signal(false);
 
@@ -70,6 +78,8 @@ export class CampaignView implements OnDestroy {
     this.scene.set(null);
     this.loading.set(true);
     this.moving.set(false);
+    this.viewSaving.set(false);
+    this.sharedView.set(null);
     this.error.set('');
     this.disconnected.set(false);
     try {
@@ -78,9 +88,7 @@ export class CampaignView implements OnDestroy {
       await this.refresh(code, version);
       if (this.destroyed || version !== this.version) return;
       const stop = await this.worlds.watch(world.roomId, {
-        onChange: () => {
-          if (!this.moving()) void this.refresh(code, version);
-        },
+        onChange: () => void this.refresh(code, version),
         onConnection: (status) => {
           if (!this.destroyed && version === this.version)
             this.disconnected.set(status === 'disconnected');
@@ -98,16 +106,19 @@ export class CampaignView implements OnDestroy {
   }
 
   private async refresh(code: string, version: number): Promise<void> {
+    if (this.destroyed || version !== this.version) return;
     const request = ++this.request;
     try {
-      const scene = await this.campaign.load(code);
+      const [scene, world] = await Promise.all([this.campaign.load(code), this.worlds.load(code)]);
       if (this.destroyed || version !== this.version || request !== this.request) return;
       this.scene.set(scene);
+      this.sharedView.set(world.sharedMapView);
       this.error.set('');
     } catch (error) {
       if (this.destroyed || version !== this.version || request !== this.request) return;
       console.error('Kampagnenszene konnte nicht geladen werden:', error);
       this.scene.set(null);
+      this.sharedView.set(null);
       this.error.set('Die Kampagnenszene konnte nicht geladen werden. Bitte versuche es erneut.');
     }
   }
@@ -116,6 +127,7 @@ export class CampaignView implements OnDestroy {
     const current = this.scene()?.scene;
     if (
       this.moving() ||
+      this.viewSaving() ||
       !current ||
       (target !== this.previousScene(current) && target !== this.nextScene(current))
     )
@@ -137,6 +149,27 @@ export class CampaignView implements OnDestroy {
       );
     } finally {
       if (!this.destroyed && version === this.version) this.moving.set(false);
+    }
+  }
+
+  protected async setSharedView(view: SharedMapView): Promise<void> {
+    if (this.moving() || this.viewSaving() || !this.scene()) return;
+    const version = this.version;
+    ++this.request;
+    this.viewSaving.set(true);
+    this.error.set('');
+    try {
+      await this.worlds.setSharedMapView(this.roomCode(), view);
+      if (this.destroyed || version !== this.version) return;
+      await this.refresh(this.roomCode(), version);
+    } catch (error) {
+      if (this.destroyed || version !== this.version) return;
+      console.error('Gemeinsame Ansicht konnte nicht gespeichert werden:', error);
+      this.error.set(
+        'Die gemeinsame Ansicht konnte nicht gespeichert werden. Bitte versuche es erneut.',
+      );
+    } finally {
+      if (!this.destroyed && version === this.version) this.viewSaving.set(false);
     }
   }
 

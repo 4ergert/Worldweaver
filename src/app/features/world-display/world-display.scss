@@ -18,6 +18,11 @@ select {
   white-space: pre-wrap;
 }
 
+.waypoints [aria-current='location'] {
+  color: #ffe2a1;
+  font-weight: bold;
+}
+
 .error {
   color: #ffd2be;
 }

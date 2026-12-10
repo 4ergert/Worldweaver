@@ -12,6 +12,44 @@ import { GameRoom } from '../../../core/game-room.service';
 import { MapToken, MapTokensService, TokenMap } from '../../../core/map-tokens.service';
 import { ParticipantConnection } from '../../../core/participants.service';
 
+const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }> = {
+  tavern: {
+    src: 'maps/taverne-2-5d.png',
+    alt: 'Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür',
+    caption: 'Tavernenkarte · Prototyp',
+  },
+  hut: {
+    src: 'maps/baba-jaga-huette-2-5d.png',
+    alt: 'Düsterer, magischer 2,5D-Innenraum von Baba Jagas Hütte mit Herdfeuer, Kessel, Kräuterregalen und Mondfenster',
+    caption: 'Baba Jagas Hütte · Innenansicht',
+  },
+  forest_edge: {
+    src: 'maps/waldrand-2-5d.png',
+    alt: 'Waldweg mit Spuren im Schlamm, Pflanzen und Bäumen nach dem Regen',
+    caption: 'Spuren am Waldrand',
+  },
+  forest_encounter: {
+    src: 'maps/waldkampf-2-5d.png',
+    alt: 'Düstere Waldlichtung mit einem Waldweg, alten Bäumen und Laternen',
+    caption: 'Lichtung im Düsterwald',
+  },
+  forest_fork: {
+    src: 'maps/weggabelung-2-5d.png',
+    alt: 'Weggabelung im düsteren Wald mit mehreren Pfaden',
+    caption: 'Die Weggabelung',
+  },
+  owl_bridge: {
+    src: 'maps/steinbruecke-2-5d.png',
+    alt: 'Steinbrücke über einen Waldfluss mit einer steinernen Eule und Laternen',
+    caption: 'Steinbrücke',
+  },
+  glow_mushrooms: {
+    src: 'maps/gluehpilze-2-5d.png',
+    alt: 'Magische Waldlichtung mit leuchtenden Pilzen, einem Baumstamm und einem Teich',
+    caption: 'Die Glühpilze',
+  },
+};
+
 @Component({
   selector: 'app-token-map',
   templateUrl: './token-map.html',
@@ -34,6 +72,10 @@ export class TokenMapView implements OnDestroy {
   protected readonly error = signal('');
   protected readonly saving = signal(false);
   protected readonly preview = signal<{ userId: string; x: number; y: number } | null>(null);
+
+  protected mapImage() {
+    return mapImages[this.map()];
+  }
 
   constructor() {
     effect((onCleanup) => {

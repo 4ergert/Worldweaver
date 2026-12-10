@@ -17,17 +17,7 @@
 }
 <figure class="map">
   <div class="map-surface" #surface>
-    @if (map() === 'tavern') {
-      <img
-        src="maps/taverne-2-5d.png"
-        alt="Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür"
-      />
-    } @else {
-      <img
-        src="maps/baba-jaga-huette-2-5d.png"
-        alt="Düsterer, magischer 2,5D-Innenraum von Baba Jagas Hütte mit Herdfeuer, Kessel, Kräuterregalen und Mondfenster"
-      />
-    }
+    <img [src]="mapImage().src" [alt]="mapImage().alt" />
     @for (token of tokens(); track token.userId) {
       <button
         class="token"
@@ -52,7 +42,5 @@
       </button>
     }
   </div>
-  <figcaption>
-    {{ map() === 'tavern' ? 'Tavernenkarte · Prototyp' : 'Baba Jagas Hütte · Innenansicht' }}
-  </figcaption>
+  <figcaption>{{ mapImage().caption }}</figcaption>
 </figure>

@@ -42,6 +42,8 @@ describe('Spielraum-Ansichten', () => {
       description: '',
       startLocation: 'Die kleine Taverne',
       campaignScene: 'tavern',
+      sharedMapView: 'detail',
+      sharedMapViewVersion: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b',
     });
     worlds.watch.mockResolvedValue(() => {});
     campaign.load.mockResolvedValue({ scene: 'tavern', notes: 'Mara bittet um Hilfe.' });

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { GameRoom, GameRoomService } from '../../core/game-room.service';
+import { TokenMap } from '../../core/map-tokens.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/participants.service';
 import { CampaignScene, GameWorld, WorldService } from '../../core/world.service';
 import { TokenMapView } from './token-map/token-map';
@@ -16,9 +17,10 @@ import { TokenMapView } from './token-map/token-map';
 const locationNames: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, string> = {
   forest_edge: 'Waldrand',
   forest_encounter: 'Düsterwald',
+  forest_fork: 'Weggabelung',
   owl_bridge: 'Steinbrücke',
-  witch_clearing: 'Waldlichtung',
   baba_yaga_hut: 'Baba Jagas Hütte',
+  glow_mushrooms: 'Glühpilzlichtung',
 };
 
 interface MapPoint {
@@ -26,13 +28,37 @@ interface MapPoint {
   y: number;
 }
 
-const forestMapPoints: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, MapPoint> = {
-  forest_edge: { x: 13, y: 80 },
-  forest_encounter: { x: 18.5, y: 37.5 },
-  owl_bridge: { x: 53, y: 39.8 },
-  witch_clearing: { x: 68, y: 23.5 },
-  baba_yaga_hut: { x: 84.5, y: 9.5 },
+const forestMapPoints: Record<CampaignScene, MapPoint> = {
+  tavern: { x: 15.4, y: 80.5 },
+  forest_edge: { x: 24, y: 55.7 },
+  forest_encounter: { x: 39, y: 44 },
+  forest_fork: { x: 55.3, y: 52.7 },
+  owl_bridge: { x: 65.1, y: 39.8 },
+  baba_yaga_hut: { x: 78.1, y: 25.4 },
+  glow_mushrooms: { x: 92.1, y: 15.1 },
+  campaign_ending: { x: 15.4, y: 80.5 },
 };
+
+const sceneMaps: Partial<Record<CampaignScene, TokenMap>> = {
+  tavern: 'tavern',
+  campaign_ending: 'tavern',
+  forest_edge: 'forest_edge',
+  forest_encounter: 'forest_encounter',
+  forest_fork: 'forest_fork',
+  owl_bridge: 'owl_bridge',
+  baba_yaga_hut: 'hut',
+  glow_mushrooms: 'glow_mushrooms',
+};
+
+const waypoints: ReadonlyArray<{ scene: CampaignScene; name: string }> = [
+  { scene: 'tavern', name: 'Taverne' },
+  { scene: 'forest_edge', name: 'Spuren am Waldrand' },
+  { scene: 'forest_encounter', name: 'Begegnung mit den Schatten' },
+  { scene: 'forest_fork', name: 'Die Weggabelung' },
+  { scene: 'owl_bridge', name: 'Die Steinbrücke' },
+  { scene: 'baba_yaga_hut', name: 'Baba Jagas Haus' },
+  { scene: 'glow_mushrooms', name: 'Die Glühpilze' },
+];
 
 @Component({
   selector: 'app-world-display',
@@ -52,6 +78,7 @@ export class WorldDisplay implements OnDestroy {
   private selectionVersion = 0;
   private worldVersion = 0;
   private requestVersion = 0;
+  private followSharedView = false;
   private destroyed = false;
   protected readonly groups = signal<GameRoom[]>([]);
   protected readonly room = signal<GameRoom | null>(null);
@@ -60,7 +87,8 @@ export class WorldDisplay implements OnDestroy {
   protected readonly error = signal('');
   protected readonly selectionError = signal('');
   protected readonly worldConnection = signal<ParticipantConnection>('connecting');
-  protected readonly mapView = signal<'region' | 'hut'>('region');
+  protected readonly mapView = signal<'region' | 'detail'>('region');
+  protected readonly waypoints = waypoints;
 
   protected currentUserId(): string {
     return this.auth.user()?.id ?? '';
@@ -71,14 +99,15 @@ export class WorldDisplay implements OnDestroy {
   }
 
   protected mapPoint(scene: CampaignScene): MapPoint {
-    if (scene === 'tavern' || scene === 'campaign_ending') {
-      throw new Error(`Für die Szene "${scene}" gibt es keine Waldkartenposition.`);
-    }
     return forestMapPoints[scene];
   }
 
-  protected toggleHutMap(): void {
-    this.mapView.update((view) => (view === 'hut' ? 'region' : 'hut'));
+  protected sceneMap(scene: CampaignScene): TokenMap | undefined {
+    return sceneMaps[scene];
+  }
+
+  protected toggleSceneMap(): void {
+    this.mapView.update((view) => (view === 'detail' ? 'region' : 'detail'));
   }
 
   constructor() {
@@ -96,6 +125,7 @@ export class WorldDisplay implements OnDestroy {
     this.stopWorld?.();
     this.stopWorld = undefined;
     this.world.set(null);
+    this.followSharedView = false;
     this.worldConnection.set('connecting');
   }
 
@@ -235,6 +265,7 @@ export class WorldDisplay implements OnDestroy {
     )
       return;
     try {
+      let disconnected = false;
       const stop = await this.worlds.watch(world.roomId, {
         onChange: () => void this.refreshWorld(room, selection, version),
         onConnection: (status) => {
@@ -243,6 +274,11 @@ export class WorldDisplay implements OnDestroy {
             selection === this.selectionVersion &&
             version === this.worldVersion
           ) {
+            if (status === 'disconnected') disconnected = true;
+            if (status === 'connected' && disconnected) {
+              this.followSharedView = true;
+              disconnected = false;
+            }
             this.worldConnection.set(status);
           }
         },
@@ -275,9 +311,14 @@ export class WorldDisplay implements OnDestroy {
         request !== this.requestVersion
       )
         return null;
-      if (this.world()?.campaignScene !== world.campaignScene) {
-        this.mapView.set(world.campaignScene === 'baba_yaga_hut' ? 'hut' : 'region');
+      if (
+        this.followSharedView ||
+        this.world()?.campaignScene !== world.campaignScene ||
+        this.world()?.sharedMapViewVersion !== world.sharedMapViewVersion
+      ) {
+        this.mapView.set(world.sharedMapView);
       }
+      this.followSharedView = false;
       this.world.set(world);
       this.error.set('');
       return world;

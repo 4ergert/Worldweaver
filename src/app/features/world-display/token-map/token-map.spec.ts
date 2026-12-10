@@ -74,6 +74,28 @@ describe('Figuren auf der Karte', () => {
     );
   });
 
+  it.each([
+    'forest_edge',
+    'forest_encounter',
+    'forest_fork',
+    'owl_bridge',
+    'glow_mushrooms',
+  ] as const)('speichert Figurenpositionen für die gewählte Szenenkarte %s', async (map) => {
+    const fixture = create();
+    fixture.componentRef.setInput('map', map);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.token')).toHaveLength(2);
+    });
+    const button = fixture.nativeElement.querySelector('.token') as HTMLButtonElement;
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await vi.waitFor(() =>
+      expect(service.move).toHaveBeenCalledWith(room.code, map, 'user-1', 41, 60),
+    );
+    expect(service.load).toHaveBeenCalledWith('room-1', map);
+  });
+
   it('speichert eine gezogene Figur innerhalb der Kartengrenzen', async () => {
     const fixture = create();
     await vi.waitFor(() => {

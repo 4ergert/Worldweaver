@@ -8,24 +8,30 @@ export interface GameWorld {
   description: string;
   startLocation: string;
   campaignScene: CampaignScene;
+  sharedMapView: SharedMapView;
+  sharedMapViewVersion: string;
 }
+
+export type SharedMapView = 'region' | 'detail';
 
 export type CampaignScene =
   | 'tavern'
   | 'forest_edge'
   | 'forest_encounter'
+  | 'forest_fork'
   | 'owl_bridge'
-  | 'witch_clearing'
   | 'baba_yaga_hut'
+  | 'glow_mushrooms'
   | 'campaign_ending';
 
 export const campaignScenes: readonly CampaignScene[] = [
   'tavern',
   'forest_edge',
   'forest_encounter',
+  'forest_fork',
   'owl_bridge',
-  'witch_clearing',
   'baba_yaga_hut',
+  'glow_mushrooms',
   'campaign_ending',
 ];
 
@@ -51,7 +57,14 @@ function parseWorld(value: unknown): GameWorld {
     typeof value.startLocation !== 'string' ||
     !value.startLocation.trim() ||
     !('campaignScene' in value) ||
-    !isCampaignScene(value.campaignScene)
+    !isCampaignScene(value.campaignScene) ||
+    !('sharedMapView' in value) ||
+    (value.sharedMapView !== 'region' && value.sharedMapView !== 'detail') ||
+    !('sharedMapViewVersion' in value) ||
+    typeof value.sharedMapViewVersion !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value.sharedMapViewVersion,
+    )
   ) {
     throw new Error('Ungültige Weltdaten vom Server.');
   }
@@ -61,6 +74,8 @@ function parseWorld(value: unknown): GameWorld {
     description: value.description,
     startLocation: value.startLocation,
     campaignScene: value.campaignScene,
+    sharedMapView: value.sharedMapView,
+    sharedMapViewVersion: value.sharedMapViewVersion,
   };
 }
 
@@ -83,6 +98,14 @@ export class WorldService {
     });
     if (error) throw error;
     return parseWorld(data);
+  }
+
+  async setSharedMapView(roomCode: string, view: SharedMapView): Promise<void> {
+    const { error } = await this.client.rpc('set_shared_map_view', {
+      room_code: roomCode,
+      target_view: view,
+    });
+    if (error) throw error;
   }
 
   async watch(

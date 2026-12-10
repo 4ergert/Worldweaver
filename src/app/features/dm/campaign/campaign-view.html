@@ -8,17 +8,28 @@
     <p>{{ current.notes }}</p>
     <div class="scene-actions">
       @if (previousScene(current.scene); as previous) {
-        <button type="button" (click)="move(previous)" [disabled]="moving()">
+        <button type="button" (click)="move(previous)" [disabled]="moving() || viewSaving()">
           Zurück: {{ title(previous) }}
         </button>
       }
       @if (nextScene(current.scene); as next) {
-        <button type="button" (click)="move(next)" [disabled]="moving()">
+        <button type="button" (click)="move(next)" [disabled]="moving() || viewSaving()">
           Weiter: {{ title(next) }}
         </button>
       }
     </div>
     <p>Szene und Ort werden gespeichert und auf der gemeinsamen Karte angezeigt.</p>
+    <h3>Gemeinsame Ansicht</h3>
+    <p>Aktuell: {{ sharedView() === 'region' ? 'Waldübersicht' : 'Aktueller Ort' }}</p>
+    <div class="scene-actions">
+      <button type="button" (click)="setSharedView('region')" [disabled]="moving() || viewSaving()">
+        Waldübersicht anzeigen
+      </button>
+      <button type="button" (click)="setSharedView('detail')" [disabled]="moving() || viewSaving()">
+        Aktuellen Ort anzeigen
+      </button>
+    </div>
+    <p>Die Auswahl wird für die Gruppe gespeichert und auf verbundenen Geräten angezeigt.</p>
   }
   @if (disconnected()) {
     <p role="status">Kampagnenänderungen werden nicht automatisch aktualisiert.</p>
@@ -27,7 +38,7 @@
     <p class="error" role="alert">{{ error() }}</p>
   }
   @if (!loading() && (error() || disconnected())) {
-    <button type="button" (click)="connect(roomCode())" [disabled]="moving()">
+    <button type="button" (click)="connect(roomCode())" [disabled]="moving() || viewSaving()">
       Kampagne erneut laden
     </button>
   }

@@ -10,6 +10,8 @@ describe('WorldService', () => {
     description: 'Eine Welt',
     startLocation: 'Die kleine Taverne',
     campaignScene: 'tavern',
+    sharedMapView: 'detail',
+    sharedMapViewVersion: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b',
   };
   const rpc = vi.fn();
   const setAuth = vi.fn();
@@ -34,6 +36,19 @@ describe('WorldService', () => {
         },
       ],
     });
+  });
+
+  it('speichert die gemeinsame Ansicht über die geschützte Funktion und meldet Fehler', async () => {
+    const service = TestBed.inject(WorldService);
+    await service.setSharedMapView('A1B2C3D4E5', 'region');
+    expect(rpc).toHaveBeenCalledWith('set_shared_map_view', {
+      room_code: 'A1B2C3D4E5',
+      target_view: 'region',
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: new Error('access denied') });
+    await expect(service.setSharedMapView('A1B2C3D4E5', 'detail')).rejects.toThrow('access denied');
+    rpc.mockResolvedValueOnce({ data: { ...world, sharedMapView: 'invalid' }, error: null });
+    await expect(service.load('A1B2C3D4E5')).rejects.toThrow('Ungültige Weltdaten');
   });
 
   it('lädt und speichert Weltinformationen für den gewählten Raum', async () => {

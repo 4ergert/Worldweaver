@@ -2,7 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { ParticipantConnection } from './participants.service';
 
-export type TokenMap = 'tavern' | 'hut';
+export type TokenMap =
+  | 'tavern'
+  | 'hut'
+  | 'forest_edge'
+  | 'forest_encounter'
+  | 'forest_fork'
+  | 'owl_bridge'
+  | 'glow_mushrooms';
 
 export interface MapToken {
   userId: string;
