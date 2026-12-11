@@ -13,6 +13,13 @@ npm start
 
 Anschließend `http://localhost:4200` im Browser öffnen. Über die Navigation lassen sich die Tablet-Karte, die DM-Ansicht und die Charakteransicht auch in mehreren Browserfenstern betrachten.
 
+## ALL-INKL Webhosting
+
+1. `npm run build` ausführen.
+2. Den Inhalt von `dist/worldweaver/browser` per (S)FTP in das Zielverzeichnis der Domain oder Subdomain hochladen. Auch die versteckte Datei `.htaccess` muss mit hochgeladen werden; sie leitet Angular-Routen wie `/charakter` auf die App weiter.
+3. Für die Domain im ALL-INKL KAS SSL aktivieren und die App über HTTPS aufrufen.
+4. In Supabase unter **Authentication → URL Configuration** die öffentliche HTTPS-Adresse als **Site URL** setzen und `https://<deine-domain>/konto` als erlaubte Redirect-URL hinzufügen. Lokale URLs können für Entwicklungstests zusätzlich erlaubt bleiben.
+
 ## Stand
 
 Eine Gruppe entspricht einem Spielraum und besitzt eine eigene Welt. Der DM kann mehrere benannte Gruppen erstellen und Spieler können mehreren Gruppen beitreten und zwischen ihnen wechseln. Der DM bearbeitet den Weltnamen und die Beschreibung; Gruppenmitglieder sehen sie auf der Weltkarte. Die Taverne ist der gemeinsame Startort. In der Echtzeit-Teilnehmerliste kann der DM Spieler sehen und entfernen; entfernte Spieler dürfen mit dem Raumcode erneut beitreten. Über **Konto** sind Registrierung, Anmeldung und Passwort-Wiederherstellung mit E-Mail möglich. Dafür müssen die folgenden Supabase-Schritte einmalig eingerichtet werden. Optional kann die Spielleitung KI-Vorschläge für Szenen und NSCs anfordern. Charaktere unterstützen Name, Volk, Klasse, Lebenspunkte und Attribute; weitere Charakterwerte sind noch nicht implementiert. Die übrigen Ansichten bieten noch keinen vollständigen Zugriffsschutz und dürfen nicht für geheime Spieldaten verwendet werden.
