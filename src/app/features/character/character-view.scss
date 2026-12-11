@@ -1,15 +1,30 @@
 :host {
   display: block;
+  background-image: url(/img/dark-forest.png);
+  background-size: cover;
+  background-position: center;
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+}
+
+h1,
+h2,
+dt,
+.tab-label,
+button {
+  font-family: var(--font-display);
 }
 
 h1 {
   margin: 0 0 0.5rem;
   font-size: 1.6rem;
+  font-weight: 700;
 }
 
 h2 {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
+  font-weight: 500;
 }
 
 .join-page,
@@ -32,7 +47,7 @@ h2 {
   padding: 0.9rem;
   border: 1px solid #49433a;
   border-radius: 0.5rem;
-  background: #1d2224;
+  background: #1d222470;
   overflow-wrap: anywhere;
 }
 
@@ -65,7 +80,7 @@ h2 {
   padding: 0.6rem;
   border: 1px solid #49433a;
   border-radius: 0.5rem;
-  background: #1d2224;
+  background: #1d222470;
   text-align: center;
 }
 
@@ -151,6 +166,16 @@ select {
 }
 
 .tab-icon {
-  font-size: 1.4rem;
-  line-height: 1;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  opacity: 0.6;
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
+}
+
+.tab.active .tab-icon {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #5fd8c8);
 }

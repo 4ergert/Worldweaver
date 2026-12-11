@@ -33,15 +33,15 @@ function statControl(min = 0): FormControl<number | null> {
 }
 
 const PLAYER_TABS = [
-  { id: 'character', label: 'Charakter', icon: '🧙' },
-  { id: 'inventory', label: 'Inventar', icon: '🎒' },
-  { id: 'quests', label: 'Questlog', icon: '📜' },
-  { id: 'dice', label: 'Würfeln', icon: '🎲' },
-  { id: 'combat', label: 'Kampf', icon: '⚔️' },
-  { id: 'map', label: 'Karte', icon: '🗺️' },
-  { id: 'skills', label: 'Fähigkeiten', icon: '✨' },
-  { id: 'notes', label: 'Notizen', icon: '✒️' },
-  { id: 'menu', label: 'Menü', icon: '☰' },
+  { id: 'character', label: 'Charakter' },
+  { id: 'inventory', label: 'Inventar' },
+  { id: 'quests', label: 'Questlog' },
+  { id: 'dice', label: 'Würfeln' },
+  { id: 'combat', label: 'Kampf' },
+  { id: 'map', label: 'Karte' },
+  { id: 'skills', label: 'Fähigkeiten' },
+  { id: 'notes', label: 'Notizen' },
+  { id: 'menu', label: 'Menü' },
 ] as const;
 type PlayerTab = (typeof PLAYER_TABS)[number]['id'];
 

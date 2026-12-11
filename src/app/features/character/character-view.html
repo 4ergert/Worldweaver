@@ -269,7 +269,7 @@
     @for (item of tabs; track item.id) {
     <button type="button" role="tab" class="tab" [id]="'tab-' + item.id" [attr.aria-selected]="tab() === item.id"
       [class.active]="tab() === item.id" (click)="selectTab(item.id, $event)">
-      <span class="tab-icon" aria-hidden="true">{{ item.icon }}</span>
+      <img class="tab-icon" [src]="'img/nav/' + item.id + '.png'" alt="" width="32" height="32" />
       <span class="tab-label">{{ item.label }}</span>
     </button>
     }
