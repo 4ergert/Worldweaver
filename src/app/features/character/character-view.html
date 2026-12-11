@@ -184,6 +184,11 @@
       @if (signOutError()) {
       <p class="error" role="alert">{{ signOutError() }}</p>
       }
+      @if (fullscreen.supported) {
+      <button type="button" (click)="fullscreen.toggle()">
+        {{ fullscreen.active() ? 'Vollbild beenden' : 'Vollbild' }}
+      </button>
+      }
     </div>
     <div class="panel">
       <h2>Charakter für {{ currentRoom.name }}</h2>

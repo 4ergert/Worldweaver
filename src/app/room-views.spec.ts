@@ -123,6 +123,7 @@ describe('Spielraum-Ansichten', () => {
         },
         { provide: GameRoomService, useValue: rooms },
         { provide: ParticipantsService, useValue: participants },
+        { provide: WorldService, useValue: worlds },
         { provide: CampaignService, useValue: campaign },
         { provide: NpcTokensService, useValue: npcs },
         { provide: CharactersService, useValue: characters },
@@ -484,6 +485,36 @@ describe('Spielraum-Ansichten', () => {
     expect(element?.querySelector('h1')?.textContent).toContain('Lira');
     expect(element?.querySelector('.identity-panel')?.textContent).toContain('Gnom');
     expect(element?.querySelector('.identity-panel')?.textContent).toContain('Barde');
+  });
+
+  it('aktualisiert die Stufe in Echtzeit, wenn die Spielleitung sie ändert', async () => {
+    let onChange: (() => void) | undefined;
+    rooms.listRooms.mockResolvedValue([
+      { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' },
+    ]);
+    characters.load.mockResolvedValue({
+      name: 'Lira', species: 'Gnom', characterClass: 'Barde', level: 1, ...emptyStats,
+    });
+    worlds.watch.mockImplementation(async (_id: string, observer: { onChange(): void }) => {
+      onChange = observer.onChange;
+      return () => {};
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/charakter', CharacterView);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const level = () =>
+      harness.routeNativeElement?.querySelector('.identity-panel div:nth-child(3) dd')?.textContent?.trim();
+    expect(level()).toBe('1');
+    await vi.waitFor(() => expect(onChange).toBeDefined());
+    characters.load.mockResolvedValue({
+      name: 'Lira', species: 'Gnom', characterClass: 'Barde', level: 2, ...emptyStats,
+    });
+    onChange?.();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(level()).toBe('2');
+    });
   });
 
   it('verwirft verspätete Charakterdaten und entfernt sie bei einem Ausschluss', async () => {

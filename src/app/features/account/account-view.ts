@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, GuestRoomConflictError } from '../../core/auth/auth.service';
+import { FullscreenService } from '../../core/fullscreen.service';
 
 type AccountMode = 'signin' | 'register' | 'forgot';
 
@@ -15,6 +16,7 @@ type AccountMode = 'signin' | 'register' | 'forgot';
 export class AccountView {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly fullscreen = inject(FullscreenService);
   protected readonly mode = signal<AccountMode>('signin');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -87,6 +89,7 @@ export class AccountView {
         );
       } else {
         await this.auth.signIn(email, password);
+        void this.fullscreen.enter();
         this.message.set('Du bist angemeldet.');
         await this.router.navigateByUrl('/start');
       }

@@ -10,6 +10,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { FullscreenService } from '../../core/fullscreen.service';
 import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/rooms/participants.service';
 import {
@@ -23,6 +24,7 @@ import { CharacterNotesView } from './notes/character-notes';
 import { DiceRoller } from './dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
 import { WorldDisplay } from '../world-display/world-display';
+import { WorldService } from '../../core/world/world.service';
 
 function statControl(min = 0): FormControl<number | null> {
   return new FormControl<number | null>(null, [
@@ -63,7 +65,11 @@ export class CharacterView implements OnInit, OnDestroy {
   private readonly rooms = inject(GameRoomService);
   private readonly participantsService = inject(ParticipantsService);
   private readonly characters = inject(CharactersService);
+  private readonly worlds = inject(WorldService);
+  private stopLevelWatching?: () => void;
+  private levelWatchVersion = 0;
   protected readonly auth = inject(AuthService);
+  protected readonly fullscreen = inject(FullscreenService);
   protected readonly tabs = PLAYER_TABS;
   protected readonly tab = signal<PlayerTab>('character');
   protected readonly signOutError = signal('');
@@ -212,7 +218,10 @@ export class CharacterView implements OnInit, OnDestroy {
   private openRoom(room: GameRoom): void {
     this.room.set(room);
     this.tab.set('character');
-    if (room.role === 'player') void this.loadCharacter(room.code);
+    if (room.role === 'player') {
+      void this.loadCharacter(room.code);
+      void this.watchLevel(room.code);
+    }
     this.selectionError.set('');
     try {
       this.rooms.rememberRoom(room);
@@ -312,6 +321,7 @@ export class CharacterView implements OnInit, OnDestroy {
           this.stopWatching?.();
           this.stopWatching = undefined;
           this.stopPresence();
+          this.stopLevelWatch();
           this.room.set(null);
           this.characterVersion++;
           this.character.set(null);
@@ -394,6 +404,44 @@ export class CharacterView implements OnInit, OnDestroy {
     this.characterVersion++;
     this.watchVersion++;
     this.stopWatching?.();
+    this.stopLevelWatch();
     this.stopPresence();
+  }
+
+  private stopLevelWatch(): void {
+    this.levelWatchVersion++;
+    this.stopLevelWatching?.();
+    this.stopLevelWatching = undefined;
+  }
+
+  // Die Spielleitung kann die Stufe ändern; Änderungen kommen über die Welt-Echtzeitverbindung.
+  private async watchLevel(code: string): Promise<void> {
+    this.stopLevelWatch();
+    const version = this.levelWatchVersion;
+    const isCurrent = () => !this.destroyed && version === this.levelWatchVersion;
+    try {
+      const world = await this.worlds.load(code);
+      if (!isCurrent()) return;
+      const stop = await this.worlds.watch(world.roomId, {
+        onChange: () => void this.refreshLevel(code, isCurrent),
+        onConnection: () => {},
+      });
+      if (isCurrent()) this.stopLevelWatching = stop;
+      else stop();
+    } catch (error) {
+      if (isCurrent()) console.error('Stufenänderungen konnten nicht verfolgt werden:', error);
+    }
+  }
+
+  private async refreshLevel(code: string, isCurrent: () => boolean): Promise<void> {
+    try {
+      const fresh = await this.characters.load(code);
+      if (!isCurrent() || !fresh) return;
+      this.character.update((current) =>
+        current && current.level !== fresh.level ? { ...current, level: fresh.level } : current,
+      );
+    } catch (error) {
+      if (isCurrent()) console.error('Stufe konnte nicht aktualisiert werden:', error);
+    }
   }
 }

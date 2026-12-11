@@ -10,6 +10,7 @@ import { GameRoomService } from './core/rooms/game-room.service';
 import { AuthService } from './core/auth/auth.service';
 import { CharactersService } from './core/characters/characters.service';
 import { ParticipantsService } from './core/rooms/participants.service';
+import { WorldService } from './core/world/world.service';
 
 const playerRoom = { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' };
 
@@ -43,6 +44,13 @@ describe('Ansichten', () => {
           },
         },
         { provide: CharactersService, useValue: { load: vi.fn().mockResolvedValue(null) } },
+        {
+          provide: WorldService,
+          useValue: {
+            load: vi.fn().mockResolvedValue({ roomId: 'room-1' }),
+            watch: vi.fn().mockResolvedValue(() => {}),
+          },
+        },
       ],
     });
   });
