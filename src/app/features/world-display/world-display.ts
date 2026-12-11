@@ -3,6 +3,7 @@ import {
   Component,
   effect,
   inject,
+  input,
   OnDestroy,
   signal,
   untracked,
@@ -57,6 +58,8 @@ export class WorldDisplay implements OnDestroy {
   private requestVersion = 0;
   private followSharedView = false;
   private destroyed = false;
+  // Mit gesetztem Raumcode ist die Karte in die Spieleransicht eingebettet.
+  readonly roomCode = input<string>();
   protected readonly groups = signal<GameRoom[]>([]);
   protected readonly room = signal<GameRoom | null>(null);
   protected readonly world = signal<GameWorld | null>(null);
@@ -120,6 +123,7 @@ export class WorldDisplay implements OnDestroy {
 
   private async loadGroups(userId: string | undefined, authError: string): Promise<void> {
     const version = ++this.groupsVersion;
+    const embeddedCode = this.roomCode();
     this.clearSelection();
     this.groups.set([]);
     this.error.set('');
@@ -133,9 +137,9 @@ export class WorldDisplay implements OnDestroy {
         this.rooms.listRooms('player'),
       ]);
       if (this.destroyed || version !== this.groupsVersion) return;
-      const groups = [...dm, ...player];
+      const groups = [...dm, ...player].filter((group) => !embeddedCode || group.code === embeddedCode);
       this.groups.set(groups);
-      const selected = this.rooms.selectedWorldRoom(groups);
+      const selected = embeddedCode ? groups[0] : this.rooms.selectedWorldRoom(groups);
       if (selected) this.openGroup(selected);
     } catch (error) {
       if (this.destroyed || version !== this.groupsVersion) return;

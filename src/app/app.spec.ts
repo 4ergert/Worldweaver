@@ -9,6 +9,9 @@ import { CharacterView } from './features/character/character-view';
 import { GameRoomService } from './core/rooms/game-room.service';
 import { AuthService } from './core/auth/auth.service';
 import { CharactersService } from './core/characters/characters.service';
+import { ParticipantsService } from './core/rooms/participants.service';
+
+const playerRoom = { code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' };
 
 describe('Ansichten', () => {
   beforeEach(() => {
@@ -27,14 +30,34 @@ describe('Ansichten', () => {
         {
           provide: GameRoomService,
           useValue: {
-            listRooms: vi.fn().mockResolvedValue([]),
-            selectedRoom: vi.fn().mockReturnValue(null),
+            listRooms: vi.fn(async (role: string) => (role === 'player' ? [playerRoom] : [])),
+            selectedRoom: vi.fn((_role: string, rooms: unknown[]) => rooms[0] ?? null),
+            rememberRoom: vi.fn(),
+          },
+        },
+        {
+          provide: ParticipantsService,
+          useValue: {
+            watchMembership: vi.fn().mockResolvedValue(() => {}),
+            trackPresence: vi.fn().mockResolvedValue(() => {}),
           },
         },
         { provide: CharactersService, useValue: { load: vi.fn().mockResolvedValue(null) } },
       ],
     });
   });
+
+  async function openCharacterView(
+    existing?: RouterTestingHarness,
+  ): Promise<RouterTestingHarness> {
+    const harness = existing ?? (await RouterTestingHarness.create());
+    await harness.navigateByUrl('/charakter', CharacterView);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('.tab-bar')).not.toBeNull();
+    });
+    return harness;
+  }
 
   it('öffnet die Startübersicht als Startansicht', async () => {
     const harness = await RouterTestingHarness.create();
@@ -56,13 +79,12 @@ describe('Ansichten', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/spielleitung', DmView);
     expect(harness.routeNativeElement?.textContent).toContain('Spielleitung');
-    await harness.navigateByUrl('/charakter', CharacterView);
-    expect(harness.routeNativeElement?.textContent).toContain('Inventar');
+    const character = await openCharacterView(harness);
+    expect(character.routeNativeElement?.textContent).toContain('Inventar');
   });
 
   it('zeigt die sechs Attribute als Platzhalter statt Beispielwerten', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/charakter', CharacterView);
+    const harness = await openCharacterView();
     const attributes = harness.routeNativeElement?.querySelectorAll('.attributes > div');
 
     expect(attributes?.length).toBe(6);
@@ -71,5 +93,22 @@ describe('Ansichten', () => {
         attribute.querySelector('dd')?.textContent?.trim(),
       ),
     ).toEqual(['–', '–', '–', '–', '–', '–']);
+  });
+
+  it('wechselt über die untere Leiste zwischen den Spielerbereichen', async () => {
+    const harness = await openCharacterView();
+    const element = harness.routeNativeElement;
+    expect(element?.querySelectorAll('[role="tab"]').length).toBe(9);
+
+    element?.querySelector<HTMLButtonElement>('#tab-inventory')?.click();
+    harness.detectChanges();
+    expect(element?.querySelector('#tab-inventory')?.getAttribute('aria-selected')).toBe('true');
+    expect(element?.querySelector('.attributes')).toBeNull();
+    expect(element?.textContent).toContain('Erstelle einen Charakter, um dein Inventar zu nutzen.');
+
+    element?.querySelector<HTMLButtonElement>('#tab-map')?.click();
+    harness.detectChanges();
+    expect(element?.querySelector('app-world-display')).not.toBeNull();
+    expect(element?.querySelector('app-world-display #world-group')).toBeNull();
   });
 });

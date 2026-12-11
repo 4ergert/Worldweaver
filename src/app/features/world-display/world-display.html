@@ -1,9 +1,11 @@
-<section>
-  <p class="eyebrow">Tablet · gemeinsame Ansicht</p>
-  <h1>{{ world()?.name ?? 'Die kleine Taverne' }}</h1>
+<section [class.embedded]="roomCode()">
+  @if (!roomCode()) {
+    <p class="eyebrow">Tablet · gemeinsame Ansicht</p>
+    <h1>{{ world()?.name ?? 'Die kleine Taverne' }}</h1>
+  }
   @if (loading()) {
     <p role="status">Gruppen werden geladen …</p>
-  } @else if (groups().length) {
+  } @else if (groups().length && !roomCode()) {
     <label for="world-group">Gruppe auswählen</label>
     <select id="world-group" #groupSelect (change)="selectGroup(groupSelect.value)">
       @if (!room()) {
@@ -43,7 +45,9 @@
       Aktueller Ort: {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
     </h2>
     @if (room(); as activeRoom) {
-      <app-dice-roller [roomCode]="activeRoom.code" mode="view" />
+      @if (!roomCode()) {
+        <app-dice-roller [roomCode]="activeRoom.code" mode="view" />
+      }
     }
     @if (currentWorld.campaignScene === 'campaign_ending') {
       @if (room(); as activeRoom) {

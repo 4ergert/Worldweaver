@@ -1,5 +1,13 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 
 @Component({
@@ -13,6 +21,14 @@ export class App {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private previousUserId: string | null | undefined;
+  // Die Spieleransicht bringt ihre eigene untere Navigation mit.
+  protected readonly hideFooter = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.split(/[?#]/)[0] === '/charakter'),
+    ),
+    { initialValue: this.router.url.split(/[?#]/)[0] === '/charakter' },
+  );
 
   constructor() {
     effect(() => {

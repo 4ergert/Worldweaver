@@ -3,7 +3,7 @@ import { CharactersService } from '../../../core/characters/characters.service';
 import { DmCharacters } from './dm-characters';
 
 describe('Charaktere für die Spielleitung', () => {
-  const service = { loadForDm: vi.fn() };
+  const service = { loadForDm: vi.fn(), setLevel: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -16,10 +16,12 @@ describe('Charaktere für die Spielleitung', () => {
   it('zeigt gespeicherte Charaktere und aktualisiert auf Wunsch', async () => {
     service.loadForDm.mockResolvedValueOnce([]).mockResolvedValueOnce([
       {
+        playerId: 'user-1',
         playerName: 'Ada',
         name: 'Lira',
         species: 'Gnom',
         characterClass: 'Barde',
+        level: 1,
         hpCurrent: 0,
         hpMax: 20,
         strength: 12,
@@ -48,8 +50,20 @@ describe('Charaktere für die Spielleitung', () => {
       expect(fixture.nativeElement.textContent).toContain('Stärke: 12');
       expect(fixture.nativeElement.textContent).toContain('Charisma: 100');
       expect(fixture.nativeElement.textContent).toContain('Glühpilz');
+      expect(fixture.nativeElement.textContent).toContain('Stufe 1');
     });
     expect(service.loadForDm).toHaveBeenLastCalledWith('A1B2C3D4E5');
+
+    service.setLevel.mockResolvedValue(undefined);
+    fixture.nativeElement.querySelector('[aria-label="Stufe von Lira erhöhen"]').click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(service.setLevel).toHaveBeenCalledWith('A1B2C3D4E5', 'user-1', 2);
+      expect(fixture.nativeElement.textContent).toContain('Stufe 2');
+    });
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Stufe von Lira senken"]').disabled,
+    ).toBe(false);
   });
 
   it('verwirft verspätete Daten nach einem Gruppenwechsel', async () => {

@@ -8,10 +8,29 @@
   } @else if (characters(); as players) {
     @if (players.length) {
       <ul>
-        @for (character of players; track $index) {
+        @for (character of players; track character.playerId) {
           <li>
             {{ character.playerName }}: {{ character.name }} · {{ character.species }} ·
             {{ character.characterClass }}
+            <p class="level">
+              Stufe {{ character.level }}
+              <button
+                type="button"
+                [attr.aria-label]="'Stufe von ' + character.name + ' senken'"
+                [disabled]="levelBusy() || character.level <= 1"
+                (click)="changeLevel(character, -1)"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                [attr.aria-label]="'Stufe von ' + character.name + ' erhöhen'"
+                [disabled]="levelBusy() || character.level >= maxLevel"
+                (click)="changeLevel(character, 1)"
+              >
+                +
+              </button>
+            </p>
             <p>
               Lebenspunkte: {{ character.hpCurrent ?? '–' }} / {{ character.hpMax ?? '–' }}<br />
               Stärke: {{ character.strength ?? '–' }} · Geschicklichkeit:

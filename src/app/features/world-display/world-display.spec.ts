@@ -122,6 +122,25 @@ describe('Weltkarte', () => {
     expect(fixture.nativeElement.querySelector('app-dice-roller')?.textContent).toContain('Ada · W20: 17');
   });
 
+  it('zeigt eingebettet nur die Karte der angegebenen Gruppe', async () => {
+    rooms.listRooms.mockImplementation(async (role: string) =>
+      role === 'player'
+        ? [firstRoom, { ...firstRoom, code: 'F1E2D3C4B5', name: 'Magier' }]
+        : [],
+    );
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.componentRef.setInput('roomCode', 'F1E2D3C4B5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(worlds.load).toHaveBeenCalledWith('F1E2D3C4B5');
+    });
+    expect(worlds.load).not.toHaveBeenCalledWith('A1B2C3D4E5');
+    expect(fixture.nativeElement.querySelector('#world-group')).toBeNull();
+    expect(fixture.nativeElement.querySelector('h1')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-dice-roller')).toBeNull();
+  });
+
   it('verdeckt auch auf dem DM-Tablet unentdeckte Orte und aktualisiert den Nebel live', async () => {
     let update: (() => void) | undefined;
     rooms.listRooms.mockImplementation(async (role: string) =>

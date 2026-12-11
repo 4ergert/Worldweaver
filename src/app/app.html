@@ -2,15 +2,17 @@
   <router-outlet />
 </main>
 @if (auth.user(); as user) {
-  <footer class="site-footer">
-    <a routerLink="/start" routerLinkActive="active" ariaCurrentWhenActive="page">Start</a>
-    <a routerLink="/karte" routerLinkActive="active" ariaCurrentWhenActive="page">Weltkarte</a>
-    @if (!user.is_anonymous) {
-      <span>Angemeldet als {{ user.email }}</span>
-      <button type="button" (click)="signOut()">Abmelden</button>
-    }
-    @if (signOutError()) {
-      <span class="error" role="alert">{{ signOutError() }}</span>
-    }
-  </footer>
+  @if (!hideFooter()) {
+    <footer class="site-footer">
+      <a routerLink="/start" routerLinkActive="active" ariaCurrentWhenActive="page">Start</a>
+      <a routerLink="/karte" routerLinkActive="active" ariaCurrentWhenActive="page">Weltkarte</a>
+      @if (!user.is_anonymous) {
+        <span>Angemeldet als {{ user.email }}</span>
+        <button type="button" (click)="signOut()">Abmelden</button>
+      }
+      @if (signOutError()) {
+        <span class="error" role="alert">{{ signOutError() }}</span>
+      }
+    </footer>
+  }
 }

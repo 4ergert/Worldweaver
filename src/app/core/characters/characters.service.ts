@@ -41,9 +41,31 @@ export interface Character {
   charisma: number | null;
 }
 
-export interface DmCharacter extends Character {
+export interface LoadedCharacter extends Character {
+  level: number;
+}
+
+export interface DmCharacter extends LoadedCharacter {
+  playerId: string;
   playerName: string;
   inventory: InventoryItem[];
+}
+
+export const MAX_CHARACTER_LEVEL = 20;
+
+function parseLoadedCharacter(value: unknown): LoadedCharacter {
+  const character = parseCharacter(value);
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('level' in value) ||
+    typeof value.level !== 'number' ||
+    !Number.isInteger(value.level) ||
+    value.level < 1 ||
+    value.level > MAX_CHARACTER_LEVEL
+  )
+    throw new Error('Ungültige Charakterdaten vom Server.');
+  return { ...character, level: value.level };
 }
 
 function validStat(value: unknown, min = 0): value is number | null {
@@ -105,10 +127,10 @@ function parseCharacter(value: unknown): Character {
 export class CharactersService {
   private readonly client = inject(SupabaseService).client;
 
-  async load(code: string): Promise<Character | null> {
+  async load(code: string): Promise<LoadedCharacter | null> {
     const { data, error } = await this.client.rpc('get_my_character', { room_code: code });
     if (error) throw error;
-    return data === null ? null : parseCharacter(data);
+    return data === null ? null : parseLoadedCharacter(data);
   }
 
   async save(code: string, character: Character): Promise<void> {
@@ -134,21 +156,34 @@ export class CharactersService {
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error('Ungültige Charakterliste vom Server.');
     return data.map((value: unknown) => {
-      const character = parseCharacter(value);
+      const character = parseLoadedCharacter(value);
       if (
         typeof value !== 'object' ||
         value === null ||
         !('playerName' in value) ||
         typeof value.playerName !== 'string' ||
-        !value.playerName.trim()
+        !value.playerName.trim() ||
+        !('playerId' in value) ||
+        typeof value.playerId !== 'string' ||
+        !value.playerId
       )
         throw new Error('Ungültiger Spielername vom Server.');
       if (!('inventory' in value)) throw new Error('Ungültige Inventardaten vom Server.');
       return {
         ...character,
+        playerId: value.playerId,
         playerName: value.playerName,
         inventory: parseInventoryItems(value.inventory),
       };
     });
+  }
+
+  async setLevel(code: string, playerId: string, level: number): Promise<void> {
+    const { error } = await this.client.rpc('set_character_level', {
+      room_code: code,
+      target_player: playerId,
+      target_level: level,
+    });
+    if (error) throw error;
   }
 }

@@ -8,6 +8,7 @@ describe('CharactersService', () => {
     name: 'Lira',
     species: 'Gnom',
     characterClass: 'Barde',
+    level: 1,
     hpCurrent: 0,
     hpMax: 100,
     strength: 0,
@@ -58,6 +59,9 @@ describe('CharactersService', () => {
       { hpMax: 0 },
       { hpCurrent: 21, hpMax: 20 },
       { hpCurrent: '0' },
+      { level: 0 },
+      { level: 21 },
+      { level: undefined },
     ]) {
       rpc.mockResolvedValueOnce({ data: { ...character, ...changes }, error: null });
       await expect(service.load('A1B2C3D4E5')).rejects.toThrow('Ungültige Charakterdaten');
@@ -70,18 +74,31 @@ describe('CharactersService', () => {
       { id: '1c2796b3-7168-4daf-a832-7cf8e8d9ea1b', name: 'Glühpilz', quantity: 1, mushroomId: 1 },
     ];
     rpc.mockResolvedValueOnce({
-      data: [{ ...character, playerName: 'Ada', inventory }],
+      data: [{ ...character, playerId: 'user-1', playerName: 'Ada', inventory }],
       error: null,
     });
     await expect(service.loadForDm('A1B2C3D4E5')).resolves.toEqual([
-      { ...character, playerName: 'Ada', inventory },
+      { ...character, playerId: 'user-1', playerName: 'Ada', inventory },
     ]);
     rpc.mockResolvedValueOnce({
-      data: [{ ...character, species: 'Unbekannt', playerName: 'Ada' }],
+      data: [{ ...character, species: 'Unbekannt', playerId: 'user-1', playerName: 'Ada' }],
       error: null,
     });
     await expect(service.loadForDm('A1B2C3D4E5')).rejects.toThrow('Ungültige Charakterdaten');
     rpc.mockResolvedValueOnce({ data: null, error: new Error('access denied') });
     await expect(service.load('A1B2C3D4E5')).rejects.toThrow('access denied');
+  });
+
+  it('setzt die Stufe eines Charakters über die Spielleitung', async () => {
+    const service = TestBed.inject(CharactersService);
+    rpc.mockResolvedValueOnce({ error: null });
+    await service.setLevel('A1B2C3D4E5', 'user-1', 3);
+    expect(rpc).toHaveBeenLastCalledWith('set_character_level', {
+      room_code: 'A1B2C3D4E5',
+      target_player: 'user-1',
+      target_level: 3,
+    });
+    rpc.mockResolvedValueOnce({ error: new Error('access denied') });
+    await expect(service.setLevel('A1B2C3D4E5', 'user-1', 3)).rejects.toThrow('access denied');
   });
 });

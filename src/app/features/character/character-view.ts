@@ -6,19 +6,23 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/rooms/participants.service';
 import {
   CHARACTER_CLASSES,
   CHARACTER_SPECIES,
-  Character,
   CharactersService,
+  LoadedCharacter,
 } from '../../core/characters/characters.service';
 import { InventoryView } from './inventory/inventory-view';
 import { CharacterNotesView } from './notes/character-notes';
 import { DiceRoller } from './dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
+import { WorldDisplay } from '../world-display/world-display';
 
 function statControl(min = 0): FormControl<number | null> {
   return new FormControl<number | null>(null, [
@@ -26,9 +30,31 @@ function statControl(min = 0): FormControl<number | null> {
   ]);
 }
 
+const PLAYER_TABS = [
+  { id: 'character', label: 'Charakter', icon: '🧙' },
+  { id: 'inventory', label: 'Inventar', icon: '🎒' },
+  { id: 'quests', label: 'Questlog', icon: '📜' },
+  { id: 'dice', label: 'Würfeln', icon: '🎲' },
+  { id: 'combat', label: 'Kampf', icon: '⚔️' },
+  { id: 'map', label: 'Karte', icon: '🗺️' },
+  { id: 'skills', label: 'Fähigkeiten', icon: '✨' },
+  { id: 'notes', label: 'Notizen', icon: '✒️' },
+  { id: 'menu', label: 'Menü', icon: '☰' },
+] as const;
+type PlayerTab = (typeof PLAYER_TABS)[number]['id'];
+
 @Component({
   selector: 'app-character-view',
-  imports: [ReactiveFormsModule, InventoryView, CharacterNotesView, DiceRoller, QuestJournalView],
+  imports: [
+    ReactiveFormsModule,
+    NgTemplateOutlet,
+    RouterLink,
+    InventoryView,
+    CharacterNotesView,
+    DiceRoller,
+    QuestJournalView,
+    WorldDisplay,
+  ],
   templateUrl: './character-view.html',
   styleUrl: './character-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +63,10 @@ export class CharacterView implements OnInit, OnDestroy {
   private readonly rooms = inject(GameRoomService);
   private readonly participantsService = inject(ParticipantsService);
   private readonly characters = inject(CharactersService);
+  protected readonly auth = inject(AuthService);
+  protected readonly tabs = PLAYER_TABS;
+  protected readonly tab = signal<PlayerTab>('character');
+  protected readonly signOutError = signal('');
   private stopWatching?: () => void;
   private stopPresenceWatching?: () => void;
   private watchVersion = 0;
@@ -46,7 +76,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private characterVersion = 0;
   protected readonly speciesOptions = CHARACTER_SPECIES;
   protected readonly classOptions = CHARACTER_CLASSES;
-  protected readonly character = signal<Character | null>(null);
+  protected readonly character = signal<LoadedCharacter | null>(null);
   protected readonly characterLoading = signal(false);
   protected readonly characterSaving = signal(false);
   protected readonly characterError = signal('');
@@ -145,6 +175,32 @@ export class CharacterView implements OnInit, OnDestroy {
     }
   }
 
+  protected selectTab(id: PlayerTab, event: Event): void {
+    this.tab.set(id);
+    (event.currentTarget as HTMLElement | null)?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    });
+  }
+
+  protected scrollTabsWithWheel(event: WheelEvent): void {
+    const bar = event.currentTarget as HTMLElement;
+    if (event.deltaX !== 0 || bar.scrollWidth <= bar.clientWidth) return;
+    event.preventDefault();
+    bar.scrollLeft += event.deltaY;
+  }
+
+  protected async signOut(): Promise<void> {
+    this.signOutError.set('');
+    try {
+      await this.auth.signOut();
+    } catch (error) {
+      console.error('Abmeldung fehlgeschlagen:', error);
+      this.signOutError.set('Die Abmeldung ist fehlgeschlagen. Bitte versuche es erneut.');
+    }
+  }
+
   protected selectGroup(code: string): void {
     const room = this.groups().find((group) => group.code === code);
     if (!room || room.code === this.room()?.code) return;
@@ -155,6 +211,7 @@ export class CharacterView implements OnInit, OnDestroy {
 
   private openRoom(room: GameRoom): void {
     this.room.set(room);
+    this.tab.set('character');
     if (room.role === 'player') void this.loadCharacter(room.code);
     this.selectionError.set('');
     try {
@@ -180,7 +237,7 @@ export class CharacterView implements OnInit, OnDestroy {
       const character = await this.characters.load(code);
       if (this.destroyed || version !== this.characterVersion) return;
       this.character.set(character);
-      if (character) this.characterForm.setValue(character);
+      if (character) this.characterForm.patchValue(character);
     } catch (error) {
       if (this.destroyed || version !== this.characterVersion) return;
       console.error('Charakter konnte nicht geladen werden:', error);
@@ -192,7 +249,7 @@ export class CharacterView implements OnInit, OnDestroy {
 
   protected editCharacter(): void {
     const character = this.character();
-    if (character) this.characterForm.setValue(character);
+    if (character) this.characterForm.patchValue(character);
     else this.characterForm.reset();
     this.characterError.set('');
     this.characterEditing.set(true);
@@ -218,8 +275,7 @@ export class CharacterView implements OnInit, OnDestroy {
     try {
       await this.characters.save(room.code, character);
       if (this.destroyed || version !== this.characterVersion) return;
-      this.character.set(character);
-      this.characterEditing.set(false);
+      this.character.set({ ...character, level: this.character()?.level ?? 1 });
     } catch (error) {
       if (this.destroyed || version !== this.characterVersion) return;
       console.error('Charakter konnte nicht gespeichert werden:', error);

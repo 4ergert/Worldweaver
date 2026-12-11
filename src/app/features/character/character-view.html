@@ -1,37 +1,111 @@
-<section class="character-page" style="--corner-art: url('character/corner-ornament.jpg')">
-  <header class="character-header">
-    <h1>Dein Charakter</h1>
-  </header>
+<ng-template #groupPanel>
+  <div class="panel">
+    <h2>Deine Gruppen</h2>
+    @if (!busy() && groups().length) {
+    <label for="player-group">Gruppe auswählen</label>
+    <select id="player-group" #groupSelect (change)="selectGroup(groupSelect.value)">
+      @if (!room()) {
+      <option value="" disabled selected>Gruppe auswählen</option>
+      }
+      @for (group of groups(); track group.code) {
+      <option [value]="group.code" [selected]="group.code === room()?.code">
+        {{ group.name }} ({{ group.code }})
+      </option>
+      }
+    </select>
+    }
+    @if (selectionError()) {
+    <p class="error" role="alert">{{ selectionError() }}</p>
+    }
+    @if (busy()) {
+    <p role="status">Spielraum wird geladen …</p>
+    } @else if (room(); as currentRoom) {
+    @if (currentRoom.role === 'player') {
+    <p>
+      Du bist als {{ currentRoom.displayName }} der Gruppe {{ currentRoom.name }} ({{
+      currentRoom.code
+      }}) beigetreten.
+    </p>
+    @if (membershipError()) {
+    <p class="error" role="alert">{{ membershipError() }}</p>
+    <button type="button" (click)="watchMembership(currentRoom.code)">
+      Erneut versuchen
+    </button>
+    } @else if (membershipConnection() === 'disconnected') {
+    <p role="status">
+      Die Verbindung ist unterbrochen; dein Beitrittsstatus kann veraltet sein.
+    </p>
+    <button type="button" (click)="watchMembership(currentRoom.code)">
+      Erneut verbinden
+    </button>
+    } @else if (membershipConnection() === 'connecting') {
+    <p role="status">Verbindung zum Spielraum wird aufgebaut …</p>
+    } @else if (presenceError()) {
+    <p class="error" role="alert">{{ presenceError() }}</p>
+    <button type="button" (click)="watchMembership(currentRoom.code)">
+      Erneut versuchen
+    </button>
+    } @else if (presenceConnection() === 'disconnected') {
+    <p role="status">Dein Online-Status ist nicht verfügbar.</p>
+    <button type="button" (click)="watchMembership(currentRoom.code)">
+      Erneut verbinden
+    </button>
+    }
+    }
+    }
+    @if (!busy() && !restoreFailed() && (joining() || !room())) {
+    <form [formGroup]="form" (ngSubmit)="joinRoom()">
+      <label for="room-code">Raumcode</label>
+      <input id="room-code" formControlName="code" maxlength="10" autocomplete="off" spellcheck="false" />
+      <label for="player-name">Anzeigename</label>
+      <input id="player-name" formControlName="name" maxlength="40" autocomplete="nickname" />
+      <button type="submit">Raum beitreten</button>
+    </form>
+    @if (room()) {
+    <button type="button" (click)="joining.set(false)">Abbrechen</button>
+    }
+    } @else if (!busy() && room() && !restoreFailed()) {
+    <button type="button" (click)="joining.set(true)">Weiterer Gruppe beitreten</button>
+    }
+    @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    }
+  </div>
+</ng-template>
 
-  <div class="character-sheet" aria-label="Charakterbogen">
-    <p class="placeholder-notice">Name: {{ character()?.name || 'Noch nicht festgelegt' }}</p>
-    <div class="character-hero">
-      <div class="hero-panel level-panel">
-        <span>Stufe</span>
-        <span class="level-value" aria-label="Stufe noch nicht festgelegt">–</span>
-      </div>
-      <div class="portrait">
-        <img src="character/portrait-sigil.jpg" alt="" />
-      </div>
-      <dl class="hero-panel identity-panel">
-        <div>
-          <dt>Klasse</dt>
-          <dd>{{ character()?.characterClass || 'Noch nicht festgelegt' }}</dd>
-        </div>
-        <div>
-          <dt>Volk</dt>
-          <dd>{{ character()?.species || 'Noch nicht festgelegt' }}</dd>
-        </div>
-      </dl>
-    </div>
+@if (room(); as currentRoom) {
+@if (currentRoom.role === 'player') {
+<div class="player-app">
+  <div class="tab-content" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+    @switch (tab()) {
+    @case ('character') {
+    <h1>{{ character()?.name || 'Dein Charakter' }}</h1>
 
-    <div class="health-panel">
+    <dl class="panel identity-panel">
+      <div>
+        <dt>Volk</dt>
+        <dd>{{ character()?.species || 'Noch nicht festgelegt' }}</dd>
+      </div>
+      <div>
+        <dt>Klasse</dt>
+        <dd>{{ character()?.characterClass || 'Noch nicht festgelegt' }}</dd>
+      </div>
+      <div>
+        <dt>Stufe</dt>
+        <dd>{{ character()?.level ?? 1 }}</dd>
+      </div>
+    </dl>
+
+    <div class="panel health-panel">
       <h2>Lebenspunkte</h2>
-      <div class="health-track" aria-hidden="true"></div>
       <p>{{ character()?.hpCurrent ?? '–' }} / {{ character()?.hpMax ?? '–' }}</p>
     </div>
+    <div class="panel mana-panel">
+      <h2>Energie / Mana</h2>
+      <p>– / –</p>
+    </div>
 
-    <dl class="attributes" style="--attribute-art: url('character/attribute-icons.jpg')">
+    <dl class="attributes">
       <div>
         <dt>Stärke</dt>
         <dd>{{ character()?.strength ?? '–' }}</dd>
@@ -58,195 +132,148 @@
       </div>
     </dl>
 
-    <div class="detail-grid">
-      <article class="detail-panel">
-        <h2><span aria-hidden="true">ᛟ</span> Inventar</h2>
-        <div class="detail-content">
-          @if (room(); as currentRoom) {
-            @if (currentRoom.role === 'player' && character()) {
-              <app-inventory [roomCode]="currentRoom.code" />
-            } @else {
-              <p>Erstelle einen Charakter, um dein Inventar zu nutzen.</p>
-            }
-          } @else {
-            <p>Tritt einer Gruppe bei, um dein Inventar zu nutzen.</p>
-          }
-        </div>
-      </article>
-      <article class="detail-panel">
-        <h2><span aria-hidden="true">✒</span> Notizen</h2>
-        <div class="detail-content">
-          @if (room(); as currentRoom) {
-            @if (currentRoom.role === 'player' && character()) {
-              <app-character-notes [roomCode]="currentRoom.code" />
-            } @else {
-              <p>Erstelle einen Charakter, um Notizen zu schreiben.</p>
-            }
-          } @else {
-            <p>Tritt einer Gruppe bei, um Notizen zu schreiben.</p>
-          }
-        </div>
-      </article>
+
+    }
+    @case ('inventory') {
+    <h1>Inventar</h1>
+    @if (character()) {
+    <app-inventory [roomCode]="currentRoom.code" />
+    } @else {
+    <p>Erstelle einen Charakter, um dein Inventar zu nutzen.</p>
+    }
+    }
+    @case ('quests') {
+    <app-quest-journal [roomCode]="currentRoom.code" mode="view" />
+    }
+    @case ('dice') {
+    <h1>Würfeln</h1>
+    <app-dice-roller [roomCode]="currentRoom.code" mode="player" />
+    }
+    @case ('combat') {
+    <h1>Kampf</h1>
+    <p class="placeholder-notice">Der Kampfbereich folgt noch.</p>
+    }
+    @case ('map') {
+    <h1>Karte</h1>
+    <app-world-display [roomCode]="currentRoom.code" />
+    }
+    @case ('skills') {
+    <h1>Fähigkeiten</h1>
+    <p class="placeholder-notice">Fähigkeiten folgen noch.</p>
+    }
+    @case ('notes') {
+    <h1>Notizen</h1>
+    @if (character()) {
+    <app-character-notes [roomCode]="currentRoom.code" />
+    } @else {
+    <p>Erstelle einen Charakter, um Notizen zu schreiben.</p>
+    }
+    }
+    @case ('menu') {
+    <h1>Menü</h1>
+    <ng-container [ngTemplateOutlet]="groupPanel" />
+    <div class="panel">
+      <h2>Konto</h2>
+      <a class="button-link" routerLink="/start">Zur Startübersicht</a>
+      @if (auth.user(); as user) {
+      @if (!user.is_anonymous) {
+      <p>Angemeldet als {{ user.email }}</p>
+      <button type="button" (click)="signOut()">Abmelden</button>
+      }
+      }
+      @if (signOutError()) {
+      <p class="error" role="alert">{{ signOutError() }}</p>
+      }
     </div>
-    <div
-      class="closing-ornament"
-      style="--footer-art: url('character/footer-ornament.jpg')"
-      aria-hidden="true"
-    ></div>
-  </div>
-
-  @if (room(); as currentRoom) {
-    @if (currentRoom.role === 'player') {
-      <div class="group-panel">
-        <app-quest-journal [roomCode]="currentRoom.code" mode="view" />
-      </div>
-      <div class="group-panel">
-        <h2>Würfel</h2>
-        <app-dice-roller [roomCode]="currentRoom.code" mode="player" />
-      </div>
-
-      <div class="group-panel">
-        <h2>Charakter für {{ currentRoom.name }}</h2>
-        <p>Nur du und die Spielleitung können diese Angaben sehen.</p>
-        @if (characterLoading()) {
-          <p role="status">Charakter wird geladen …</p>
-        } @else if (characterError() && !characterEditing()) {
-          <p class="error" role="alert">{{ characterError() }}</p>
-          <button type="button" (click)="loadCharacter(currentRoom.code)">Erneut laden</button>
-        } @else if (characterEditing()) {
-          <form [formGroup]="characterForm" (ngSubmit)="saveCharacter()">
-            <label for="character-name">Charaktername</label>
-            <input id="character-name" formControlName="name" maxlength="60" required [readOnly]="characterSaving()" />
-            <label for="character-species">Volk</label>
-            <select id="character-species" formControlName="species" required [attr.disabled]="characterSaving() ? '' : null">
-              <option value="">Bitte auswählen</option>
-              @for (species of speciesOptions; track species) {
-                <option [value]="species">{{ species }}</option>
-              }
-            </select>
-            <label for="character-class">Klasse</label>
-            <select id="character-class" formControlName="characterClass" required [attr.disabled]="characterSaving() ? '' : null">
-              <option value="">Bitte auswählen</option>
-              @for (characterClass of classOptions; track characterClass) {
-                <option [value]="characterClass">{{ characterClass }}</option>
-              }
-            </select>
-            <p>Alle folgenden Werte sind optional. Attribute: 0–100; maximale Lebenspunkte: 1–100.</p>
-            <label for="hp-current">Aktuelle Lebenspunkte</label>
-            <input id="hp-current" type="number" formControlName="hpCurrent" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="hp-max">Maximale Lebenspunkte</label>
-            <input id="hp-max" type="number" formControlName="hpMax" min="1" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="strength">Stärke</label>
-            <input id="strength" type="number" formControlName="strength" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="dexterity">Geschicklichkeit</label>
-            <input id="dexterity" type="number" formControlName="dexterity" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="constitution">Konstitution</label>
-            <input id="constitution" type="number" formControlName="constitution" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="intelligence">Intelligenz</label>
-            <input id="intelligence" type="number" formControlName="intelligence" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="wisdom">Weisheit</label>
-            <input id="wisdom" type="number" formControlName="wisdom" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            <label for="charisma">Charisma</label>
-            <input id="charisma" type="number" formControlName="charisma" min="0" max="100" step="1" [readOnly]="characterSaving()" />
-            @if (characterError()) {
-              <p class="error" role="alert">{{ characterError() }}</p>
-            }
-            <button type="submit" [disabled]="characterSaving()">Charakter speichern</button>
-            <button type="button" (click)="characterEditing.set(false); characterError.set('')" [disabled]="characterSaving()">
-              Abbrechen
-            </button>
-          </form>
-        } @else {
-          @if (!character()) {
-            <p>Für diese Gruppe hast du noch keinen Charakter erstellt.</p>
+    <div class="panel">
+      <h2>Charakter für {{ currentRoom.name }}</h2>
+      <p>Nur du und die Spielleitung können diese Angaben sehen.</p>
+      @if (characterLoading()) {
+      <p role="status">Charakter wird geladen …</p>
+      } @else if (characterError() && !characterEditing()) {
+      <p class="error" role="alert">{{ characterError() }}</p>
+      <button type="button" (click)="loadCharacter(currentRoom.code)">Erneut laden</button>
+      } @else if (characterEditing()) {
+      <form [formGroup]="characterForm" (ngSubmit)="saveCharacter()">
+        <label for="character-name">Charaktername</label>
+        <input id="character-name" formControlName="name" maxlength="60" required [readOnly]="characterSaving()" />
+        <label for="character-species">Volk</label>
+        <select id="character-species" formControlName="species" required
+          [attr.disabled]="characterSaving() ? '' : null">
+          <option value="">Bitte auswählen</option>
+          @for (species of speciesOptions; track species) {
+          <option [value]="species">{{ species }}</option>
           }
-          <button type="button" (click)="editCharacter()">
-            {{ character() ? 'Charakter bearbeiten' : 'Charakter erstellen' }}
-          </button>
+        </select>
+        <label for="character-class">Klasse</label>
+        <select id="character-class" formControlName="characterClass" required
+          [attr.disabled]="characterSaving() ? '' : null">
+          <option value="">Bitte auswählen</option>
+          @for (characterClass of classOptions; track characterClass) {
+          <option [value]="characterClass">{{ characterClass }}</option>
+          }
+        </select>
+        <p>Alle folgenden Werte sind optional. Attribute: 0–100; maximale Lebenspunkte: 1–100.</p>
+        <label for="hp-current">Aktuelle Lebenspunkte</label>
+        <input id="hp-current" type="number" formControlName="hpCurrent" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="hp-max">Maximale Lebenspunkte</label>
+        <input id="hp-max" type="number" formControlName="hpMax" min="1" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="strength">Stärke</label>
+        <input id="strength" type="number" formControlName="strength" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="dexterity">Geschicklichkeit</label>
+        <input id="dexterity" type="number" formControlName="dexterity" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="constitution">Konstitution</label>
+        <input id="constitution" type="number" formControlName="constitution" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="intelligence">Intelligenz</label>
+        <input id="intelligence" type="number" formControlName="intelligence" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="wisdom">Weisheit</label>
+        <input id="wisdom" type="number" formControlName="wisdom" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        <label for="charisma">Charisma</label>
+        <input id="charisma" type="number" formControlName="charisma" min="0" max="100" step="1"
+          [readOnly]="characterSaving()" />
+        @if (characterError()) {
+        <p class="error" role="alert">{{ characterError() }}</p>
         }
-      </div>
-    }
-  } @else {
-    <p class="placeholder-notice">Tritt einer Gruppe bei, um einen Charakter zu erstellen.</p>
-  }
-
-  <div class="group-panel">
-    <p class="section-kicker">Deine Gemeinschaft</p>
-    <h2>Deine Gruppen</h2>
-    @if (!busy() && groups().length) {
-      <label for="player-group">Gruppe auswählen</label>
-      <select id="player-group" #groupSelect (change)="selectGroup(groupSelect.value)">
-        @if (!room()) {
-          <option value="" disabled selected>Gruppe auswählen</option>
-        }
-        @for (group of groups(); track group.code) {
-          <option [value]="group.code" [selected]="group.code === room()?.code">
-            {{ group.name }} ({{ group.code }})
-          </option>
-        }
-      </select>
-    }
-    @if (selectionError()) {
-      <p class="error" role="alert">{{ selectionError() }}</p>
-    }
-    @if (busy()) {
-      <p role="status">Spielraum wird geladen …</p>
-    } @else if (room(); as currentRoom) {
-      @if (currentRoom.role === 'player') {
-        <p>
-          Du bist als {{ currentRoom.displayName }} der Gruppe {{ currentRoom.name }} ({{
-            currentRoom.code
-          }}) beigetreten.
-        </p>
-        @if (membershipError()) {
-          <p class="error" role="alert">{{ membershipError() }}</p>
-          <button type="button" (click)="watchMembership(currentRoom.code)">
-            Erneut versuchen
-          </button>
-        } @else if (membershipConnection() === 'disconnected') {
-          <p role="status">
-            Die Verbindung ist unterbrochen; dein Beitrittsstatus kann veraltet sein.
-          </p>
-          <button type="button" (click)="watchMembership(currentRoom.code)">
-            Erneut verbinden
-          </button>
-        } @else if (membershipConnection() === 'connecting') {
-          <p role="status">Verbindung zum Spielraum wird aufgebaut …</p>
-        } @else if (presenceError()) {
-          <p class="error" role="alert">{{ presenceError() }}</p>
-          <button type="button" (click)="watchMembership(currentRoom.code)">
-            Erneut versuchen
-          </button>
-        } @else if (presenceConnection() === 'disconnected') {
-          <p role="status">Dein Online-Status ist nicht verfügbar.</p>
-          <button type="button" (click)="watchMembership(currentRoom.code)">
-            Erneut verbinden
-          </button>
-        }
-      }
-    }
-    @if (!busy() && !restoreFailed() && (joining() || !room())) {
-      <form [formGroup]="form" (ngSubmit)="joinRoom()">
-        <label for="room-code">Raumcode</label>
-        <input
-          id="room-code"
-          formControlName="code"
-          maxlength="10"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <label for="player-name">Anzeigename</label>
-        <input id="player-name" formControlName="name" maxlength="40" autocomplete="nickname" />
-        <button type="submit">Raum beitreten</button>
+        <button type="submit" [disabled]="characterSaving()">Charakter speichern</button>
+        <button type="button" (click)="characterEditing.set(false); characterError.set('')"
+          [disabled]="characterSaving()">
+          Abbrechen
+        </button>
       </form>
-      @if (room()) {
-        <button type="button" (click)="joining.set(false)">Abbrechen</button>
+      } @else {
+      @if (!character()) {
+      <p>Für diese Gruppe hast du noch keinen Charakter erstellt.</p>
       }
-    } @else if (!busy() && room() && !restoreFailed()) {
-      <button type="button" (click)="joining.set(true)">Weiterer Gruppe beitreten</button>
+      <button type="button" (click)="editCharacter()">
+        {{ character() ? 'Charakter bearbeiten' : 'Charakter erstellen' }}
+      </button>
+      }
+    </div>
     }
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
     }
   </div>
-</section>
+
+  <nav class="tab-bar" role="tablist" aria-label="Spielerbereiche" (wheel)="scrollTabsWithWheel($event)">
+    @for (item of tabs; track item.id) {
+    <button type="button" role="tab" class="tab" [id]="'tab-' + item.id" [attr.aria-selected]="tab() === item.id"
+      [class.active]="tab() === item.id" (click)="selectTab(item.id, $event)">
+      <span class="tab-icon" aria-hidden="true">{{ item.icon }}</span>
+      <span class="tab-label">{{ item.label }}</span>
+    </button>
+    }
+  </nav>
+</div>
+}
+} @else {
+<div class="join-page">
+  <h1>Dein Charakter</h1>
+  <ng-container [ngTemplateOutlet]="groupPanel" />
+</div>
+}

@@ -23,6 +23,10 @@ import { DmView } from './features/dm/dm-view';
 import { CharacterView } from './features/character/character-view';
 
 describe('Spielraum-Ansichten', () => {
+  function openTab(harness: RouterTestingHarness, id: string): void {
+    harness.routeNativeElement?.querySelector<HTMLButtonElement>(`#tab-${id}`)?.click();
+    harness.detectChanges();
+  }
   const emptyStats = {
     hpCurrent: null, hpMax: null, strength: null, dexterity: null,
     constitution: null, intelligence: null, wisdom: null, charisma: null,
@@ -165,6 +169,9 @@ describe('Spielraum-Ansichten', () => {
       .toContain('Ada · W20: 17');
     expect(harness.routeNativeElement?.querySelector('app-dice-roller select')).toBeNull();
     await harness.navigateByUrl('/charakter', CharacterView);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    openTab(harness, 'dice');
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('app-dice-roller')?.textContent)
@@ -342,6 +349,7 @@ describe('Spielraum-Ansichten', () => {
     harness.detectChanges();
 
     expect(rooms.joinRoom).toHaveBeenCalledWith('A1B2C3D4E5', 'Ada');
+    openTab(harness, 'menu');
     expect(element?.textContent).toContain('Ada');
     expect(element?.textContent).toContain('A1B2C3D4E5');
   });
@@ -427,6 +435,7 @@ describe('Spielraum-Ansichten', () => {
     await harness.navigateByUrl('/charakter', CharacterView);
     await harness.fixture.whenStable();
     harness.detectChanges();
+    openTab(harness, 'menu');
     const select = harness.routeNativeElement?.querySelector<HTMLSelectElement>('#player-group');
     if (!select) throw new Error('Gruppenauswahl fehlt');
     select.value = 'F1E2D3C4B5';
@@ -437,6 +446,7 @@ describe('Spielraum-Ansichten', () => {
     expect(stopPresence).toHaveBeenCalledOnce();
     expect(participants.watchMembership).toHaveBeenLastCalledWith('F1E2D3C4B5', expect.anything());
     expect(participants.trackPresence).toHaveBeenLastCalledWith('F1E2D3C4B5', expect.anything());
+    openTab(harness, 'menu');
     expect(harness.routeNativeElement?.textContent).toContain('Magier');
   });
 
@@ -449,6 +459,7 @@ describe('Spielraum-Ansichten', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     const element = harness.routeNativeElement;
+    openTab(harness, 'menu');
     const create = Array.from(element?.querySelectorAll('button') ?? [])
       .find((button) => button.textContent?.includes('Charakter erstellen'));
     create?.click();
@@ -469,7 +480,8 @@ describe('Spielraum-Ansichten', () => {
     expect(characters.save).toHaveBeenCalledWith('A1B2C3D4E5', {
       name: 'Lira', species: 'Gnom', characterClass: 'Barde', ...emptyStats,
     });
-    expect(element?.querySelector('.placeholder-notice')?.textContent).toContain('Lira');
+    openTab(harness, 'character');
+    expect(element?.querySelector('h1')?.textContent).toContain('Lira');
     expect(element?.querySelector('.identity-panel')?.textContent).toContain('Gnom');
     expect(element?.querySelector('.identity-panel')?.textContent).toContain('Barde');
   });
@@ -490,7 +502,9 @@ describe('Spielraum-Ansichten', () => {
     });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/charakter', CharacterView);
+    await harness.fixture.whenStable();
     harness.detectChanges();
+    openTab(harness, 'menu');
     const select = harness.routeNativeElement?.querySelector<HTMLSelectElement>('#player-group');
     if (!select) throw new Error('Gruppenauswahl fehlt');
     select.value = 'F1E2D3C4B5';
@@ -518,6 +532,7 @@ describe('Spielraum-Ansichten', () => {
       await harness.fixture.whenStable();
       harness.detectChanges();
       const element = harness.routeNativeElement;
+      openTab(harness, 'menu');
       Array.from(element?.querySelectorAll('button') ?? [])
         .find((button) => button.textContent?.includes('Charakter bearbeiten'))?.click();
       harness.detectChanges();
@@ -530,7 +545,8 @@ describe('Spielraum-Ansichten', () => {
       harness.detectChanges();
       expect(element?.textContent).toContain('Der Charakter konnte nicht gespeichert werden');
       expect(name.value).toBe('Mira');
-      expect(element?.querySelector('.placeholder-notice')?.textContent).toContain('Lira');
+      openTab(harness, 'character');
+      expect(element?.querySelector('h1')?.textContent).toContain('Lira');
     } finally {
       log.mockRestore();
     }
@@ -546,6 +562,7 @@ describe('Spielraum-Ansichten', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     const element = harness.routeNativeElement;
+    openTab(harness, 'menu');
     Array.from(element?.querySelectorAll('button') ?? [])
       .find((button) => button.textContent?.includes('Charakter bearbeiten'))?.click();
     harness.detectChanges();
@@ -585,6 +602,7 @@ describe('Spielraum-Ansichten', () => {
       name: 'Lira', species: 'Gnom', characterClass: 'Barde', ...emptyStats,
       hpCurrent: 0, hpMax: 20, strength: 0, dexterity: 100,
     });
+    openTab(harness, 'character');
     expect(element?.querySelector('.health-panel p')?.textContent).toContain('0 / 20');
     const attributes = element?.querySelectorAll('.attributes dd');
     expect(attributes?.[0].textContent?.trim()).toBe('0');
