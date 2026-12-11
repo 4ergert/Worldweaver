@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { GameRoomService } from './core/rooms/game-room.service';
+import { AuthService } from './core/auth/auth.service';
 import { CharactersService } from './core/characters/characters.service';
 import { InventoryService } from './core/characters/inventory.service';
 import { CharacterNotesService } from './core/characters/character-notes.service';
@@ -107,9 +109,16 @@ describe('Spielraum-Ansichten', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        {
+          provide: AuthService,
+          useValue: {
+            ready: signal(true),
+            user: signal({ id: 'user-1', is_anonymous: false }),
+            initializationError: signal(''),
+          },
+        },
         { provide: GameRoomService, useValue: rooms },
         { provide: ParticipantsService, useValue: participants },
-        { provide: WorldService, useValue: worlds },
         { provide: CampaignService, useValue: campaign },
         { provide: NpcTokensService, useValue: npcs },
         { provide: CharactersService, useValue: characters },

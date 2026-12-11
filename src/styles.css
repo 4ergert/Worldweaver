@@ -68,7 +68,7 @@ nav a:hover {
 main {
   max-width: 100%;
   margin: auto;
-  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+  /* padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; */
 }
 
 .notice {
@@ -80,7 +80,7 @@ main {
 }
 
 section {
-  margin-top: 2rem;
+  /* margin-top: 2rem; */
 }
 
 h1 {

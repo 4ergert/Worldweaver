@@ -1,18 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService, GuestRoomConflictError } from '../../core/auth/auth.service';
 
 type AccountMode = 'signin' | 'register' | 'forgot';
 
 @Component({
   selector: 'app-account-view',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './account-view.html',
   styleUrl: './account-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountView {
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly mode = signal<AccountMode>('signin');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -86,6 +88,7 @@ export class AccountView {
       } else {
         await this.auth.signIn(email, password);
         this.message.set('Du bist angemeldet.');
+        await this.router.navigateByUrl('/start');
       }
       this.clearPasswords();
     } catch (error) {

@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { WorldDisplay } from './features/world-display/world-display';
+import { HubView } from './features/hub/hub-view';
 import { DmView } from './features/dm/dm-view';
 import { CharacterView } from './features/character/character-view';
 import { GameRoomService } from './core/rooms/game-room.service';
 import { AuthService } from './core/auth/auth.service';
+import { CharactersService } from './core/characters/characters.service';
 
 describe('Ansichten', () => {
   beforeEach(() => {
@@ -18,7 +19,8 @@ describe('Ansichten', () => {
           provide: AuthService,
           useValue: {
             ready: signal(true),
-            user: signal(null),
+            recovery: signal(false),
+            user: signal({ id: 'user-1', is_anonymous: false }),
             initializationError: signal(''),
           },
         },
@@ -29,14 +31,25 @@ describe('Ansichten', () => {
             selectedRoom: vi.fn().mockReturnValue(null),
           },
         },
+        { provide: CharactersService, useValue: { load: vi.fn().mockResolvedValue(null) } },
       ],
     });
   });
 
-  it('öffnet die Taverne als Startansicht', async () => {
+  it('öffnet die Startübersicht als Startansicht', async () => {
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/', WorldDisplay);
-    expect(harness.routeNativeElement?.textContent).toContain('Die kleine Taverne');
+    await harness.navigateByUrl('/', HubView);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.textContent).toContain('Als Spielleitung');
+    });
+  });
+
+  it('leitet nicht angemeldete Nutzer zur Anmeldung um', async () => {
+    TestBed.inject(AuthService).user.set(null);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/charakter');
+    expect(TestBed.inject(Router).url).toBe('/konto');
   });
 
   it('öffnet die Spielleitung und den Charakterbogen', async () => {

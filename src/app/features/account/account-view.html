@@ -18,6 +18,7 @@
       } @else if (user && !user.is_anonymous) {
         <h2>Angemeldet</h2>
         <p>Du bist als {{ user.email }} angemeldet.</p>
+        <a routerLink="/start">Weiter zur Startübersicht</a>
         <button type="button" (click)="signOut()" [disabled]="busy()">Abmelden</button>
       } @else {
         @if (user?.is_anonymous) {

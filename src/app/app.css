@@ -1,4 +1,14 @@
-.connection-status {
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
   color: #c9bba8;
-  font-size: .9rem;
+  font-size: 0.9rem;
+}
+
+.error {
+  color: #ffd2be;
 }

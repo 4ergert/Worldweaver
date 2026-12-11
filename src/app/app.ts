@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
-import { SupabaseService } from './core/auth/supabase.service';
 
 @Component({
   selector: 'app-root',
@@ -10,12 +9,10 @@ import { SupabaseService } from './core/auth/supabase.service';
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App implements OnInit {
-  private readonly supabase = inject(SupabaseService);
-  private readonly auth = inject(AuthService);
+export class App {
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private previousUserId: string | null | undefined;
-  protected readonly connectionStatus = signal<'checking' | 'connected' | 'error'>('checking');
 
   constructor() {
     effect(() => {
@@ -27,7 +24,7 @@ export class App implements OnInit {
       if (
         previous &&
         previous !== currentUserId &&
-        (path === '/spielleitung' || path === '/charakter')
+        path !== '/konto'
       ) {
         void this.router
           .navigateByUrl('/konto')
@@ -36,13 +33,15 @@ export class App implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
+  protected readonly signOutError = signal('');
+
+  protected async signOut(): Promise<void> {
+    this.signOutError.set('');
     try {
-      await this.supabase.checkConnection();
-      this.connectionStatus.set('connected');
+      await this.auth.signOut();
     } catch (error) {
-      console.error('Supabase-Verbindung fehlgeschlagen:', error);
-      this.connectionStatus.set('error');
+      console.error('Abmeldung fehlgeschlagen:', error);
+      this.signOutError.set('Die Abmeldung ist fehlgeschlagen. Bitte versuche es erneut.');
     }
   }
 }

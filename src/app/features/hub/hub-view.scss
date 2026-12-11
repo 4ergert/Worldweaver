@@ -1,0 +1,31 @@
+.hub-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  div {
+    display: grid;
+  }
+
+  span {
+    font-size: 0.9rem;
+  }
+}
+
+.action {
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+
+.error {
+  color: #ffd2be;
+}

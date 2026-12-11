@@ -1,0 +1,45 @@
+<section>
+  <p class="eyebrow">Worldweaver · Start</p>
+  <h1>Willkommen zurück</h1>
+  @if (loading()) {
+    <p role="status">Übersicht wird geladen …</p>
+  } @else if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else {
+    <div class="hub-grid">
+      <div class="card">
+        <h2>Als Spieler</h2>
+        @for (entry of playerEntries(); track entry.room.code) {
+          <div class="entry">
+            <div>
+              <strong>{{ entry.characterName ?? 'Noch kein Charakter' }}</strong>
+              <span>Gruppe: {{ entry.room.name }}</span>
+            </div>
+            <button type="button" (click)="open(entry.room)">
+              {{ entry.characterName ? 'Weiterspielen' : 'Charakter erstellen' }}
+            </button>
+          </div>
+        } @empty {
+          <p>Du bist noch keiner Gruppe beigetreten.</p>
+        }
+        <a class="action" routerLink="/charakter">Gruppe beitreten / Charakter erstellen</a>
+      </div>
+
+      <div class="card">
+        <h2>Als Spielleitung</h2>
+        @for (room of dmRooms(); track room.code) {
+          <div class="entry">
+            <div>
+              <strong>{{ room.name }}</strong>
+              <span>Raumcode: {{ room.code }}</span>
+            </div>
+            <button type="button" (click)="open(room)">Spielleitung öffnen</button>
+          </div>
+        } @empty {
+          <p>Du leitest noch keine Gruppe.</p>
+        }
+        <a class="action" routerLink="/spielleitung">Neue Gruppe erstellen</a>
+      </div>
+    </div>
+  }
+</section>

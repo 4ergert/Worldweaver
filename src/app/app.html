@@ -1,28 +1,16 @@
-<header class="site-header">
-  <a class="brand" routerLink="/karte">Worldweaver</a>
-  <nav aria-label="Ansichten">
-    <a routerLink="/karte" routerLinkActive="active" ariaCurrentWhenActive="page">Weltkarte</a>
-    <a routerLink="/spielleitung" routerLinkActive="active" ariaCurrentWhenActive="page"
-      >Spielleitung</a
-    >
-    <a routerLink="/charakter" routerLinkActive="active" ariaCurrentWhenActive="page">Charakter</a>
-    <a routerLink="/konto" routerLinkActive="active" ariaCurrentWhenActive="page">Konto</a>
-  </nav>
-</header>
 <main>
-  <div class="notice">Prototyp: Charakterbearbeitung und Karten-Synchronisation folgen noch.</div>
-  <p class="connection-status" role="status">
-    @switch (connectionStatus()) {
-      @case ('checking') {
-        Supabase-Verbindung wird geprüft …
-      }
-      @case ('connected') {
-        Supabase Auth API ist erreichbar.
-      }
-      @case ('error') {
-        Supabase-Verbindung fehlgeschlagen. Bitte Netzwerk und Projektkonfiguration prüfen.
-      }
-    }
-  </p>
   <router-outlet />
 </main>
+@if (auth.user(); as user) {
+  <footer class="site-footer">
+    <a routerLink="/start" routerLinkActive="active" ariaCurrentWhenActive="page">Start</a>
+    <a routerLink="/karte" routerLinkActive="active" ariaCurrentWhenActive="page">Weltkarte</a>
+    @if (!user.is_anonymous) {
+      <span>Angemeldet als {{ user.email }}</span>
+      <button type="button" (click)="signOut()">Abmelden</button>
+    }
+    @if (signOutError()) {
+      <span class="error" role="alert">{{ signOutError() }}</span>
+    }
+  </footer>
+}
