@@ -18,7 +18,8 @@ Anschließend `http://localhost:4200` im Browser öffnen. Über die Navigation l
 1. `npm run build` ausführen.
 2. Den Inhalt von `dist/worldweaver/browser` per (S)FTP in das Zielverzeichnis der Domain oder Subdomain hochladen. Auch die versteckte Datei `.htaccess` muss mit hochgeladen werden; sie leitet Angular-Routen wie `/charakter` auf die App weiter.
 3. Für die Domain im ALL-INKL KAS SSL aktivieren und die App über HTTPS aufrufen.
-4. In Supabase unter **Authentication → URL Configuration** die öffentliche HTTPS-Adresse als **Site URL** setzen und `https://<deine-domain>/konto` als erlaubte Redirect-URL hinzufügen. Lokale URLs können für Entwicklungstests zusätzlich erlaubt bleiben.
+4. In Supabase unter **Authentication → URL Configuration** `https://worldweaver.julian-hergert.de` als **Site URL** setzen und `https://worldweaver.julian-hergert.de/konto` als erlaubte Redirect-URL hinzufügen. Lokale URLs können für Entwicklungstests zusätzlich erlaubt bleiben.
+5. Nach dem Upload die Direktaufrufe `/charakter`, `/konto` und `/spielleitung` prüfen. Sie müssen die App statt einer Server-404 anzeigen; dafür muss `.htaccess` im Webroot liegen und Apache-Rewrite greifen.
 
 ## Stand
 
