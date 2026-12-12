@@ -108,7 +108,8 @@ describe('Weltkarte', () => {
 
   it('zeigt den Gruppenwurf auf beiden Kartenansichten', async () => {
     dice.load.mockResolvedValue({
-      roomId: firstWorld.roomId, roll: { playerName: 'Ada', sides: 20, value: 17 },
+      roomId: firstWorld.roomId,
+      roll: { id: '1c2796b3-7168-4daf-a832-7cf8e8d9ea01', playerName: 'Ada', sides: 20, value: 17 },
     });
     const fixture = TestBed.createComponent(WorldDisplay);
     fixture.detectChanges();
@@ -116,7 +117,7 @@ describe('Weltkarte', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('app-dice-roller')?.textContent).toContain('Ada · W20: 17');
     });
-    expect(fixture.nativeElement.querySelector('app-dice-roller select')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-dice-roller .chip')).toBeNull();
     fixture.nativeElement.querySelector('.scene-map-toggle').click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-dice-roller')?.textContent).toContain('Ada · W20: 17');

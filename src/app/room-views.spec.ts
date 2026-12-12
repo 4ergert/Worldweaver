@@ -161,14 +161,17 @@ describe('Spielraum-Ansichten', () => {
     rooms.listRooms.mockImplementation(async (role: string) => role === 'dm'
       ? [{ code: 'A1B2C3D4E5', role: 'dm', name: 'Helden' }]
       : [{ code: 'A1B2C3D4E5', role: 'player', name: 'Helden', displayName: 'Ada' }]);
-    dice.load.mockResolvedValue({ roomId: 'room-1', roll: { playerName: 'Ada', sides: 20, value: 17 } });
+    dice.load.mockResolvedValue({
+      roomId: 'room-1',
+      roll: { id: '1c2796b3-7168-4daf-a832-7cf8e8d9ea01', playerName: 'Ada', sides: 20, value: 17 },
+    });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/spielleitung', DmView);
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('app-dice-roller')?.textContent)
       .toContain('Ada · W20: 17');
-    expect(harness.routeNativeElement?.querySelector('app-dice-roller select')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller .chip')).toBeNull();
     await harness.navigateByUrl('/charakter', CharacterView);
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -177,7 +180,8 @@ describe('Spielraum-Ansichten', () => {
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('app-dice-roller')?.textContent)
       .toContain('Ada · W20: 17');
-    expect(harness.routeNativeElement?.querySelector('app-dice-roller select')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller .chip')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-dice-roller app-d20-die')).not.toBeNull();
   });
 
   it('aktualisiert die Teilnehmerliste und beendet das Abo beim Verlassen', async () => {

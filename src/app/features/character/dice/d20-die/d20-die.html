@@ -1,0 +1,41 @@
+<div class="stage" [class.rolling]="phase() !== 'idle'" [class.landed]="justLanded()">
+  <div class="aura"></div>
+  <div class="runes" aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <defs>
+        <path id="rune-ring" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0" />
+      </defs>
+      <circle cx="100" cy="100" r="93" fill="none" stroke="#7fe0d2" stroke-width="1" opacity=".7" />
+      <circle cx="100" cy="100" r="68" fill="none" stroke="#7fe0d2" stroke-width=".8" opacity=".5" />
+      <text>
+        <textPath href="#rune-ring">ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ ᚷ ᚹ ᚺ ᚾ ᛁ ᛃ ᛇ ᛈ ᛉ ᛊ ᛏ ᛒ ᛖ ᛗ ᛚ ᛜ ᛞ ᛟ</textPath>
+      </text>
+    </svg>
+  </div>
+  <div class="shadow" #shadow></div>
+  <div class="scene" #scene>
+    <div class="die" #die aria-hidden="true">
+      @for (face of faces; track face.index) {
+        <div class="face" [class.win]="winIndex() === face.index" [style.transform]="face.transform">
+          <div class="tile" [style.background-position]="face.texturePosition">
+            <span class="num">{{ labels()[face.index] }}</span>
+            <div class="shade" #shade></div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+  <div class="flash"></div>
+  @for (mote of motes; track $index) {
+    <i
+      class="mote idle"
+      [style.--x]="mote.x + '%'"
+      [style.--d]="mote.duration + 's'"
+      [style.--w]="mote.delay + 's'"
+      [style.--dx]="mote.drift + 'px'"
+    ></i>
+  }
+  @for (spark of bursts(); track $index) {
+    <i class="mote burst" [style.--bx]="spark.x + 'px'" [style.--by]="spark.y + 'px'"></i>
+  }
+</div>

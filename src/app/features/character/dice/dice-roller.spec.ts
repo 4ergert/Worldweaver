@@ -5,10 +5,19 @@ import { DiceRoller } from './dice-roller';
 describe('Gemeinsamer Würfel', () => {
   const service = { load: vi.fn(), watch: vi.fn(), roll: vi.fn() };
   const roomId = 'room-1';
+  const id = (n: number) => `1c2796b3-7168-4daf-a832-7cf8e8d9ea${String(n).padStart(2, '0')}`;
+  const rolled = (n: number, playerName: string, sides: number, value: number) => ({
+    id: id(n),
+    playerName,
+    sides,
+    value,
+  });
   let update: (() => void) | undefined;
 
   beforeEach(() => {
     vi.resetAllMocks();
+    // Ohne Animation, damit das Ergebnis sofort liegt
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     update = undefined;
     service.load.mockResolvedValue({ roomId, roll: null });
     service.roll.mockResolvedValue(undefined);
@@ -31,6 +40,8 @@ describe('Gemeinsamer Würfel', () => {
     });
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   function create(mode: 'player' | 'view') {
     const fixture = TestBed.createComponent(DiceRoller);
     fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
@@ -45,13 +56,14 @@ describe('Gemeinsamer Würfel', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Noch kein Wurf');
     });
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    const option = Array.from(select.options).find((item) => item.textContent?.trim() === 'W6');
-    if (!option) throw new Error('W6 fehlt');
-    select.value = option.value;
-    select.dispatchEvent(new Event('change'));
-    service.load.mockResolvedValue({ roomId, roll: { playerName: 'Ada', sides: 6, value: 4 } });
-    fixture.nativeElement.querySelector('button').click();
+    const chips = Array.from(fixture.nativeElement.querySelectorAll('.chip')) as HTMLButtonElement[];
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['W4', 'W6', 'W8', 'W10', 'W12', 'W20']);
+    const w6 = chips.find((chip) => chip.textContent?.trim() === 'W6');
+    w6?.click();
+    fixture.detectChanges();
+    expect(w6?.getAttribute('aria-pressed')).toBe('true');
+    service.load.mockResolvedValue({ roomId, roll: rolled(1, 'Ada', 6, 4) });
+    fixture.nativeElement.querySelector('.plate').click();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Ada · W6: 4');
@@ -59,16 +71,61 @@ describe('Gemeinsamer Würfel', () => {
     expect(service.roll).toHaveBeenCalledWith('A1B2C3D4E5', 6);
   });
 
+  it('zeigt das Ergebnis erst, wenn der Würfel liegt, und legt die gewürfelte Zahl nach oben', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const fixture = create('player');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Noch kein Wurf');
+    });
+    service.load.mockResolvedValue({ roomId, roll: rolled(1, 'Ada', 20, 13) });
+    fixture.nativeElement.querySelector('.plate').click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Der Würfel rollt');
+    });
+    expect(fixture.nativeElement.textContent).not.toContain('W20: 13');
+    expect(fixture.nativeElement.querySelector('.stage.rolling')).not.toBeNull();
+
+    let now = performance.now();
+    for (let guard = 0; guard < 400 && frames.length; guard++) {
+      now += 50;
+      frames.splice(0).forEach((callback) => callback(now));
+      fixture.detectChanges();
+      if (fixture.nativeElement.textContent.includes('W20: 13')) break;
+    }
+    expect(fixture.nativeElement.textContent).toContain('Ada · W20: 13');
+    const won = fixture.nativeElement.querySelector('.face.win .num');
+    expect(won?.textContent?.trim()).toBe('13');
+    expect(fixture.nativeElement.querySelector('.stage.rolling')).toBeNull();
+  });
+
+  it('lässt den Würfel auch bei Würfen anderer Spieler landen', async () => {
+    const fixture = create('player');
+    await vi.waitFor(() => expect(update).toBeDefined());
+    service.load.mockResolvedValue({ roomId, roll: rolled(2, 'Bela', 12, 9) });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Bela · W12: 9');
+    });
+    expect(fixture.nativeElement.querySelector('.face.win .num')?.textContent?.trim()).toBe('9');
+  });
+
   it('aktualisiert den letzten Wurf für lesende Ansichten', async () => {
     const fixture = create('view');
     await vi.waitFor(() => expect(update).toBeDefined());
-    service.load.mockResolvedValue({ roomId, roll: { playerName: 'Bela', sides: 20, value: 18 } });
+    service.load.mockResolvedValue({ roomId, roll: rolled(3, 'Bela', 20, 18) });
     update?.();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Bela · W20: 18');
     });
-    expect(fixture.nativeElement.querySelector('select')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.chip')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-d20-die')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Würfeln');
     service.load.mockResolvedValue({ roomId, roll: null });
     update?.();
@@ -85,7 +142,7 @@ describe('Gemeinsamer Würfel', () => {
         ? new Promise((resolve) => {
             resolveOld = resolve;
           })
-        : Promise.resolve({ roomId: 'room-2', roll: { playerName: 'Bela', sides: 4, value: 2 } }),
+        : Promise.resolve({ roomId: 'room-2', roll: rolled(4, 'Bela', 4, 2) }),
     );
     const fixture = create('view');
     await vi.waitFor(() => expect(resolveOld).toBeDefined());
@@ -95,7 +152,7 @@ describe('Gemeinsamer Würfel', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Bela · W4: 2');
     });
-    resolveOld?.({ roomId, roll: { playerName: 'Ada', sides: 20, value: 1 } });
+    resolveOld?.({ roomId, roll: rolled(5, 'Ada', 20, 1) } as DiceState);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Ada');
@@ -112,14 +169,14 @@ describe('Gemeinsamer Würfel', () => {
             resolveOld = resolve;
           }),
       )
-      .mockResolvedValueOnce({ roomId, roll: { playerName: 'Bela', sides: 6, value: 5 } });
+      .mockResolvedValueOnce({ roomId, roll: rolled(6, 'Bela', 6, 5) });
     update?.();
     update?.();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Bela · W6: 5');
     });
-    resolveOld?.({ roomId, roll: { playerName: 'Ada', sides: 20, value: 1 } });
+    resolveOld?.({ roomId, roll: rolled(7, 'Ada', 20, 1) } as DiceState);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Ada');
@@ -158,14 +215,15 @@ describe('Gemeinsamer Würfel', () => {
       const fixture = create('player');
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('button')?.disabled).toBe(false);
+        expect(fixture.nativeElement.querySelector('.plate')?.disabled).toBe(false);
       });
-      fixture.nativeElement.querySelector('button').click();
+      fixture.nativeElement.querySelector('.plate').click();
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(fixture.nativeElement.textContent).toContain('Würfelwurf ist fehlgeschlagen');
       });
       expect(fixture.nativeElement.textContent).toContain('Noch kein Wurf');
+      expect(fixture.nativeElement.querySelector('.face.win')).toBeNull();
     } finally {
       log.mockRestore();
     }

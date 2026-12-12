@@ -1,0 +1,263 @@
+:host {
+  --s: 9.2rem;
+  --a: calc(var(--s) * var(--edge));
+  display: block;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 17.5rem;
+  perspective: 760px;
+  // Effekte (Runenkreis, Funken) dürfen nie die Seite verbreitern; nach oben bleibt Platz für den Sprung
+  overflow-x: clip;
+}
+
+.aura {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 15rem;
+  aspect-ratio: 1;
+  margin: -7.5rem 0 0 -7.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #5fd8c847 0%, #7a5fd630 38%, transparent 68%);
+  opacity: 0.55;
+  animation: breathe 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rolling .aura {
+  opacity: 1;
+  animation-duration: 1.1s;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+
+.runes {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  // Schräg und mit Perspektive wirkt der Kreis breiter, daher höchstens 80 % der Bühne
+  width: min(17rem, 80%);
+  aspect-ratio: 1;
+  transform: translateX(-50%) rotateX(72deg);
+  // Das drehende SVG darf mit seinen gedrehten Ecken nicht über die Box hinaus zählen
+  overflow: hidden;
+  filter: drop-shadow(0 0 5px #5fd8c8aa);
+  pointer-events: none;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    opacity: 0.5;
+    transition: opacity 0.4s;
+    animation: spin 46s linear infinite;
+  }
+
+  text {
+    font: 400 13px var(--font-display);
+    letter-spacing: 0.12em;
+    fill: #9fe9df;
+  }
+}
+
+.rolling .runes svg {
+  opacity: 0.95;
+  animation-duration: 7s;
+}
+
+.landed .runes svg {
+  opacity: 0.85;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.shadow {
+  position: absolute;
+  bottom: 3.1rem;
+  left: 50%;
+  width: 6.6rem;
+  height: 1.2rem;
+  margin-left: -3.3rem;
+  border-radius: 50%;
+  background: radial-gradient(#000e, transparent 70%);
+}
+
+.scene {
+  position: relative;
+  width: var(--s);
+  aspect-ratio: 1;
+  margin-top: -1.2rem;
+  perspective: 700px;
+}
+
+.die {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.face {
+  position: absolute;
+  top: calc(50% - var(--a) * 0.5774);
+  left: calc(50% - var(--a) / 2);
+  width: var(--a);
+  height: calc(var(--a) * 0.866);
+  transform-origin: 50% 66.667%;
+  backface-visibility: hidden;
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  background: linear-gradient(160deg, #cfd3cd, #7b827e 55%, #aeb3ad);
+}
+
+.tile {
+  position: absolute;
+  inset: 0;
+  transform: scale(0.925);
+  transform-origin: 50% 66.667%;
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  background-image: url(/img/dice/slate-tex.webp);
+  background-size: 190% auto;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: #02060a;
+}
+
+.num {
+  position: absolute;
+  top: 66.667%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: calc(var(--a) * 0.34);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #e6dfc6;
+  text-shadow:
+    0 -1px 1px #000c,
+    0 1px 0 #ffffff30;
+}
+
+.face.win .tile {
+  box-shadow: inset 0 0 calc(var(--a) * 0.22) #5fd8c8;
+  animation: facepulse 1.6s ease-in-out infinite;
+}
+
+.face.win .num {
+  color: #fff;
+  text-shadow:
+    0 0 6px #7fe9dc,
+    0 0 16px #5fd8c8;
+}
+
+@keyframes facepulse {
+  50% {
+    box-shadow: inset 0 0 calc(var(--a) * 0.3) #9fffee;
+  }
+}
+
+.flash {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 5rem;
+  aspect-ratio: 1;
+  margin: -2.5rem 0 0 -2.5rem;
+  border: 2px solid #8ff0e3;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.landed .flash {
+  animation: ring 0.9s ease-out;
+}
+
+@keyframes ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+.mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #aef6ec;
+  box-shadow: 0 0 8px 2px #5fd8c8;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mote.idle {
+  bottom: 2.5rem;
+  left: var(--x);
+  animation: rise var(--d) linear var(--w) infinite;
+}
+
+.rolling .mote.idle,
+.landed .mote.idle {
+  animation-duration: calc(var(--d) * 0.6);
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(var(--dx), -9rem) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.mote.burst {
+  top: 46%;
+  left: 50%;
+  animation: burst 0.9s ease-out forwards;
+}
+
+@keyframes burst {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--bx), var(--by)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura,
+  .runes svg,
+  .mote.idle,
+  .face.win .tile,
+  .landed .flash,
+  .mote.burst {
+    animation: none;
+  }
+}

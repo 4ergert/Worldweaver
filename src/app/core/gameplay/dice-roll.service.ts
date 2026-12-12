@@ -7,6 +7,7 @@ export const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
 export type DieSides = (typeof DICE_SIDES)[number];
 
 export interface DiceRoll {
+  id: string;
   playerName: string;
   sides: DieSides;
   value: number;
@@ -17,6 +18,8 @@ export interface DiceState {
   roll: DiceRoll | null;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function isDieSides(value: unknown): value is DieSides {
   return DICE_SIDES.some((die) => die === value);
 }
@@ -25,6 +28,9 @@ function parseRoll(value: unknown): DiceRoll {
   if (
     typeof value !== 'object' ||
     value === null ||
+    !('id' in value) ||
+    typeof value.id !== 'string' ||
+    !UUID.test(value.id) ||
     !('playerName' in value) ||
     typeof value.playerName !== 'string' ||
     !value.playerName.trim() ||
@@ -38,7 +44,7 @@ function parseRoll(value: unknown): DiceRoll {
     value.value > value.sides
   )
     throw new Error('Ungültiger Würfelwurf vom Server.');
-  return { playerName: value.playerName, sides: value.sides, value: value.value };
+  return { id: value.id, playerName: value.playerName, sides: value.sides, value: value.value };
 }
 
 @Injectable({ providedIn: 'root' })

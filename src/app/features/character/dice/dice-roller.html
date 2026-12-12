@@ -1,12 +1,10 @@
 @if (mode() === 'player') {
-  <p>Der letzte Wurf ist für alle in dieser Gruppe sichtbar.</p>
-  <label for="die-sides">Würfel wählen</label>
-  <select id="die-sides" [formControl]="selected" [attr.disabled]="saving() ? '' : null">
-    @for (die of dice; track die) {
-      <option [ngValue]="die">W{{ die }}</option>
-    }
-  </select>
-  <button type="button" (click)="roll()" [disabled]="saving() || !state()">Würfeln</button>
+  <app-d20-die
+    [sides]="selectedSides()"
+    [roll]="state()?.roll ?? null"
+    [spinning]="saving()"
+    (landed)="revealedId.set($event)"
+  />
 }
 @if (connection() === 'connecting') {
   <p role="status">Würfel werden verbunden …</p>
@@ -17,14 +15,39 @@
   <p class="error" role="alert">{{ error() }}</p>
 }
 @if (connection() === 'disconnected' || error()) {
-  <button type="button" (click)="retry()" [disabled]="saving()">Würfel erneut verbinden</button>
+  <button class="plain" type="button" (click)="retry()" [disabled]="saving()">
+    Würfel erneut verbinden
+  </button>
 }
 @if (state(); as current) {
-  <p class="result" aria-live="polite">
+  <p class="result" [class.centered]="mode() === 'player'" aria-live="polite">
     @if (current.roll; as result) {
-      Letzter Wurf: {{ result.playerName }} · W{{ result.sides }}: {{ result.value }}
+      @if (mode() === 'view' || revealedId() === result.id) {
+        Letzter Wurf: <b>{{ result.playerName }} · W{{ result.sides }}: {{ result.value }}</b>
+      } @else {
+        Der Würfel rollt …
+      }
     } @else {
       Noch kein Wurf in dieser Gruppe.
     }
   </p>
+}
+@if (mode() === 'player') {
+  <p class="hint">Der letzte Wurf ist für alle in dieser Gruppe sichtbar.</p>
+  <div class="picker" role="group" aria-label="Würfelart">
+    @for (die of dice; track die) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="die === selectedSides()"
+        [disabled]="saving()"
+        (click)="selectedSides.set(die)"
+      >
+        W{{ die }}
+      </button>
+    }
+  </div>
+  <button class="plate" type="button" (click)="roll()" [disabled]="saving() || !state()">
+    Würfeln
+  </button>
 }

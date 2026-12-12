@@ -1,40 +1,107 @@
 :host {
   display: grid;
   gap: 0.6rem;
+  font-family: var(--font-body);
 }
 
 p {
   margin: 0;
 }
 
-select {
-  width: 100%;
-  padding: 0.7rem;
-  border: 1px solid #b88d70;
-  border-radius: 0.25rem;
-  background: #171213;
-  color: #f3eadc;
-  font: inherit;
+.result {
+  font-size: 1.25rem;
+  font-weight: 700;
+
+  b {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: #ece4cf;
+  }
 }
 
-button {
+.result.centered {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: #aebdb4;
+  text-shadow: 0 1px 2px #000;
+}
+
+.hint {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #7f948d;
+}
+
+.error {
+  color: #ffd2be;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.7rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: url(/img/inventory/badge.webp) center / 100% 100% no-repeat;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #b9c7bf;
+  text-shadow: 0 1px 2px #000;
+  filter: drop-shadow(0 3px 4px #000a);
+}
+
+.chip[aria-pressed='true'] {
+  color: #fff3d2;
+  filter: drop-shadow(0 0 7px #b9c7bf99) brightness(1.35);
+}
+
+.plate {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3.4rem;
+  margin-top: 0.2rem;
+  padding: 0;
+  border: solid transparent;
+  border-width: 0 46px;
+  border-radius: 0;
+  background: none;
+  border-image: url(/img/inventory/button.webp) 0 133 fill / 0 46px / 0 stretch;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: #ece4cf;
+  text-shadow: 0 1px 2px #000;
+  filter: drop-shadow(0 4px 6px #000a);
+}
+
+.plate:disabled,
+.chip:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.plain {
   justify-self: start;
   border-color: #b98463;
   background: #39201e;
   color: #ffe2c4;
 }
 
-button:focus-visible,
-select:focus-visible {
+button:focus-visible {
   outline: 2px solid #ffbd94;
   outline-offset: 3px;
-}
-
-.result {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.error {
-  color: #ffb6a5;
 }

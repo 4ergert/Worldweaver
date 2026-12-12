@@ -8,18 +8,19 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   DICE_SIDES,
   DiceRollService,
   DiceState,
+  DieSides,
   isDieSides,
 } from '../../../core/gameplay/dice-roll.service';
 import { ParticipantConnection } from '../../../core/rooms/participants.service';
+import { D20Die } from './d20-die/d20-die';
 
 @Component({
   selector: 'app-dice-roller',
-  imports: [ReactiveFormsModule],
+  imports: [D20Die],
   templateUrl: './dice-roller.html',
   styleUrl: './dice-roller.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,8 +28,10 @@ import { ParticipantConnection } from '../../../core/rooms/participants.service'
 export class DiceRoller implements OnDestroy {
   readonly roomCode = input.required<string>();
   readonly mode = input.required<'player' | 'view'>();
-  protected readonly dice = DICE_SIDES;
-  protected readonly selected = new FormControl(20, { nonNullable: true });
+  // Der W100 bleibt in der Oberfläche außen vor, der Server akzeptiert ihn weiterhin
+  protected readonly dice = DICE_SIDES.filter((die) => die !== 100);
+  protected readonly selectedSides = signal<DieSides>(20);
+  protected readonly revealedId = signal<string | null>(null);
   protected readonly state = signal<DiceState | null>(null);
   protected readonly connection = signal<ParticipantConnection>('connecting');
   protected readonly saving = signal(false);
@@ -101,7 +104,7 @@ export class DiceRoller implements OnDestroy {
   }
 
   protected async roll(): Promise<void> {
-    const sides = this.selected.value;
+    const sides = this.selectedSides();
     if (this.mode() !== 'player' || this.saving() || !this.state()) return;
     if (!isDieSides(sides)) {
       this.error.set('Bitte wähle einen gültigen Würfel.');
