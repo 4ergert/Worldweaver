@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -12,6 +13,9 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { InventoryItem, InventoryService } from '../../../core/characters/inventory.service';
 import { ParticipantConnection } from '../../../core/rooms/participants.service';
 
+const SLOT_COLUMNS = 4;
+const MIN_SLOTS = 16;
+
 @Component({
   selector: 'app-inventory',
   imports: [ReactiveFormsModule],
@@ -22,6 +26,17 @@ import { ParticipantConnection } from '../../../core/rooms/participants.service'
 export class InventoryView implements OnDestroy {
   readonly roomCode = input.required<string>();
   protected readonly items = signal<InventoryItem[] | null>(null);
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly selected = computed<InventoryItem | null>(() => {
+    const items = this.items() ?? [];
+    return items.find((item) => item.id === this.selectedId()) ?? items.at(0) ?? null;
+  });
+  // Der Rucksack hat mindestens 16 Plätze und wächst zeilenweise
+  protected readonly emptySlots = computed(() => {
+    const count = this.items()?.length ?? 0;
+    const total = Math.max(MIN_SLOTS, Math.ceil(count / SLOT_COLUMNS) * SLOT_COLUMNS);
+    return Array.from({ length: total - count });
+  });
   protected readonly connection = signal<ParticipantConnection>('connecting');
   protected readonly error = signal('');
   protected readonly saving = signal(false);
@@ -60,6 +75,7 @@ export class InventoryView implements OnDestroy {
 
   private async connect(code: string, version: number): Promise<void> {
     this.items.set(null);
+    this.selectedId.set(null);
     this.error.set('');
     this.saving.set(false);
     this.editing.set(false);
@@ -106,6 +122,10 @@ export class InventoryView implements OnDestroy {
     this.stopWatching = undefined;
     this.request++;
     void this.connect(this.roomCode(), ++this.version);
+  }
+
+  protected select(item: InventoryItem): void {
+    this.selectedId.set(item.id);
   }
 
   protected edit(item?: InventoryItem): void {

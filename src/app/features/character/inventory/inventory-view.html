@@ -7,39 +7,68 @@
   <p class="error" role="alert">{{ error() }}</p>
 }
 @if (connection() === 'disconnected' || (error() && !editing())) {
-  <button type="button" (click)="retry()" [disabled]="saving()">Inventar erneut verbinden</button>
+  <button class="plate" type="button" (click)="retry()" [disabled]="saving()">
+    Inventar erneut verbinden
+  </button>
 }
 @if (items(); as inventory) {
-  @if (inventory.length) {
-    <ul>
-      @for (item of inventory; track item.id) {
-        <li>
-          <span>{{ item.name }} × {{ item.quantity }}</span>
-          @if (item.mushroomId !== null) {
-            <span> (gesammelt)</span>
-          } @else {
-            <button
-              type="button"
-              (click)="edit(item)"
-              [disabled]="saving()"
-              [attr.aria-label]="item.name + ' bearbeiten'"
-            >
-              Bearbeiten
-            </button>
-          }
+  <p class="count">
+    @if (inventory.length) {
+      {{ inventory.length }} {{ inventory.length === 1 ? 'Gegenstand' : 'Gegenstände' }}
+    } @else {
+      Dein Inventar ist leer.
+    }
+  </p>
+  <div class="grid" role="group" aria-label="Rucksack">
+    @for (item of inventory; track item.id) {
+      <button
+        type="button"
+        class="slot"
+        [class.selected]="item.id === selected()?.id"
+        [attr.aria-pressed]="item.id === selected()?.id"
+        [attr.aria-label]="item.name + ' × ' + item.quantity"
+        (click)="select(item)"
+      >
+        <span class="glyph" aria-hidden="true">{{ item.name.charAt(0).toUpperCase() }}</span>
+        <span class="badge" aria-hidden="true">{{ item.quantity }}</span>
+      </button>
+    }
+    @for (slot of emptySlots(); track $index) {
+      <div class="slot empty" aria-hidden="true"></div>
+    }
+  </div>
+  @if (selected(); as item) {
+    <div class="detail">
+      <div class="detail-text">
+        <span class="name">{{ item.name }}</span>
+        @if (item.mushroomId !== null) {
+          <small>gesammelt</small>
+        }
+      </div>
+      <span class="badge" aria-hidden="true">{{ item.quantity }}</span>
+      <span class="actions">
+        @if (item.mushroomId === null) {
           <button
             type="button"
-            (click)="remove(item)"
+            class="icon"
+            (click)="edit(item)"
             [disabled]="saving()"
-            [attr.aria-label]="item.name + ' entfernen'"
+            [attr.aria-label]="item.name + ' bearbeiten'"
           >
-            Entfernen
+            <img src="img/inventory/icon-edit.png" alt="" width="24" height="24" />
           </button>
-        </li>
-      }
-    </ul>
-  } @else {
-    <p>Dein Inventar ist leer.</p>
+        }
+        <button
+          type="button"
+          class="icon"
+          (click)="remove(item)"
+          [disabled]="saving()"
+          [attr.aria-label]="item.name + ' entfernen'"
+        >
+          <img src="img/inventory/icon-delete.png" alt="" width="24" height="24" />
+        </button>
+      </span>
+    </div>
   }
   @if (editing()) {
     <form [formGroup]="form" (ngSubmit)="save()">
@@ -55,12 +84,19 @@
         step="1"
         [readOnly]="saving()"
       />
-      <button type="submit" [disabled]="saving()">Gegenstand speichern</button>
-      <button type="button" (click)="editing.set(false); error.set('')" [disabled]="saving()">
+      <button class="plate" type="submit" [disabled]="saving()">Gegenstand speichern</button>
+      <button
+        class="plate"
+        type="button"
+        (click)="editing.set(false); error.set('')"
+        [disabled]="saving()"
+      >
         Abbrechen
       </button>
     </form>
   } @else {
-    <button type="button" (click)="edit()" [disabled]="saving()">Gegenstand hinzufügen</button>
+    <button class="plate" type="button" (click)="edit()" [disabled]="saving()">
+      Gegenstand hinzufügen
+    </button>
   }
 }

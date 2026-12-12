@@ -59,7 +59,7 @@ describe('Charakterinventar', () => {
     name.closest('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Seil × 2');
+      expect(fixture.nativeElement.querySelector('[aria-label="Seil × 2"]')).not.toBeNull();
     });
     expect(service.save).toHaveBeenCalledWith('A1B2C3D4E5', null, 'Seil', 2);
     fixture.nativeElement.querySelector('[aria-label="Seil bearbeiten"]').click();
@@ -74,7 +74,7 @@ describe('Charakterinventar', () => {
     );
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Seil × 3');
+      expect(fixture.nativeElement.querySelector('[aria-label="Seil × 3"]')).not.toBeNull();
     });
     service.load.mockResolvedValue({ roomId, items: [] });
     fixture.nativeElement.querySelector('[aria-label="Seil entfernen"]').click();
@@ -92,8 +92,9 @@ describe('Charakterinventar', () => {
     update?.();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Glühpilz × 1');
+      expect(fixture.nativeElement.querySelector('[aria-label="Glühpilz × 1"]')).not.toBeNull();
     });
+    expect(fixture.nativeElement.textContent).toContain('gesammelt');
     expect(fixture.nativeElement.querySelector('[aria-label="Glühpilz bearbeiten"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Glühpilz entfernen"]')).not.toBeNull();
     service.load.mockResolvedValue({ roomId, items: [] });
@@ -101,6 +102,31 @@ describe('Charakterinventar', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).not.toContain('Glühpilz');
+    });
+  });
+
+  it('zeigt mindestens 16 Plätze, wächst zeilenweise und wählt Gegenstände aus', async () => {
+    const torch: InventoryItem = { id: 'torch', name: 'Fackel', quantity: 5, mushroomId: null };
+    service.load.mockResolvedValue({ roomId, items: [rope, torch] });
+    const fixture = create();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.slot').length).toBe(16);
+    });
+    expect(fixture.nativeElement.querySelector('.detail .name').textContent).toContain('Seil');
+    fixture.nativeElement.querySelector('[aria-label="Fackel × 5"]').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.detail .name').textContent).toContain('Fackel');
+    expect(fixture.nativeElement.querySelector('[aria-label="Fackel × 5"]').getAttribute('aria-pressed')).toBe('true');
+
+    const many = Array.from({ length: 17 }, (_, index) => ({
+      id: `item-${index}`, name: `Ding ${index}`, quantity: 1, mushroomId: null,
+    }));
+    service.load.mockResolvedValue({ roomId, items: many });
+    update?.();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.slot').length).toBe(20);
     });
   });
 
