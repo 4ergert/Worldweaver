@@ -97,13 +97,18 @@
       </div>
       }
     </header>
-    <app-resource-bar
-      label="Lebenspunkte"
-      color="red"
-      [current]="character()?.hpCurrent ?? null"
-      [max]="character()?.hpMax ?? null"
-    />
-    <app-resource-bar label="Energie / Mana" color="blue" [current]="100" [max]="100" />
+    <div class="vitals">
+      <app-profile-avatar />
+      <div class="vitals-bars">
+        <app-resource-bar
+          label="Lebenspunkte"
+          color="red"
+          [current]="character()?.hpCurrent ?? null"
+          [max]="character()?.hpMax ?? null"
+        />
+        <app-resource-bar label="Energie / Mana" color="blue" [current]="100" [max]="100" />
+      </div>
+    </div>
 
     <section class="attributes-panel" aria-labelledby="attributes-title">
       <h2 id="attributes-title">Attribute</h2>

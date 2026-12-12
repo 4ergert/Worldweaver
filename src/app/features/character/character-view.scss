@@ -121,6 +121,19 @@ h2 {
   }
 }
 
+.vitals {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.vitals-bars {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
 .attributes-panel {
   display: flex;
   flex-direction: column;
