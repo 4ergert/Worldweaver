@@ -79,58 +79,61 @@
   <div class="tab-content" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
     @switch (tab()) {
     @case ('character') {
-    <h1>{{ character()?.name || 'Dein Charakter' }}</h1>
+    <header class="header-panel">
+      <div class="header-text">
+        <h1 class="header-name">{{ character()?.name || 'Dein Charakter' }}</h1>
+        <p class="header-sub">
+          @if (character(); as current) {
+          {{ current.species }} · {{ current.characterClass }}
+          } @else {
+          Noch kein Charakter erstellt
+          }
+        </p>
+      </div>
+      @if (character(); as current) {
+      <div class="header-level" aria-label="Stufe {{ current.level }}">
+        <small>Stufe</small>
+        <b>{{ current.level }}</b>
+      </div>
+      }
+    </header>
+    <app-resource-bar
+      label="Lebenspunkte"
+      color="red"
+      [current]="character()?.hpCurrent ?? null"
+      [max]="character()?.hpMax ?? null"
+    />
+    <app-resource-bar label="Energie / Mana" color="blue" [current]="100" [max]="100" />
 
-    <dl class="panel identity-panel">
-      <div>
-        <dt>Volk</dt>
-        <dd>{{ character()?.species || 'Noch nicht festgelegt' }}</dd>
-      </div>
-      <div>
-        <dt>Klasse</dt>
-        <dd>{{ character()?.characterClass || 'Noch nicht festgelegt' }}</dd>
-      </div>
-      <div>
-        <dt>Stufe</dt>
-        <dd>{{ character()?.level ?? 1 }}</dd>
-      </div>
-    </dl>
-
-    <div class="panel health-panel">
-      <h2>Lebenspunkte</h2>
-      <p>{{ character()?.hpCurrent ?? '–' }} / {{ character()?.hpMax ?? '–' }}</p>
-    </div>
-    <div class="panel mana-panel">
-      <h2>Energie / Mana</h2>
-      <p>– / –</p>
-    </div>
-
-    <dl class="attributes">
-      <div>
-        <dt>Stärke</dt>
-        <dd>{{ character()?.strength ?? '–' }}</dd>
-      </div>
-      <div>
-        <dt>Geschicklichkeit</dt>
-        <dd>{{ character()?.dexterity ?? '–' }}</dd>
-      </div>
-      <div>
-        <dt>Konstitution</dt>
-        <dd>{{ character()?.constitution ?? '–' }}</dd>
-      </div>
-      <div>
-        <dt>Intelligenz</dt>
-        <dd>{{ character()?.intelligence ?? '–' }}</dd>
-      </div>
-      <div>
-        <dt>Weisheit</dt>
-        <dd>{{ character()?.wisdom ?? '–' }}</dd>
-      </div>
-      <div>
-        <dt>Charisma</dt>
-        <dd>{{ character()?.charisma ?? '–' }}</dd>
-      </div>
-    </dl>
+    <section class="attributes-panel" aria-labelledby="attributes-title">
+      <h2 id="attributes-title">Attribute</h2>
+      <dl class="attributes">
+        <div>
+          <dt>Stärke</dt>
+          <dd>{{ character()?.strength ?? '–' }}</dd>
+        </div>
+        <div>
+          <dt>Geschicklichkeit</dt>
+          <dd>{{ character()?.dexterity ?? '–' }}</dd>
+        </div>
+        <div>
+          <dt>Konstitution</dt>
+          <dd>{{ character()?.constitution ?? '–' }}</dd>
+        </div>
+        <div>
+          <dt>Intelligenz</dt>
+          <dd>{{ character()?.intelligence ?? '–' }}</dd>
+        </div>
+        <div>
+          <dt>Weisheit</dt>
+          <dd>{{ character()?.wisdom ?? '–' }}</dd>
+        </div>
+        <div>
+          <dt>Charisma</dt>
+          <dd>{{ character()?.charisma ?? '–' }}</dd>
+        </div>
+      </dl>
+    </section>
 
 
     }

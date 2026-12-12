@@ -482,9 +482,9 @@ describe('Spielraum-Ansichten', () => {
       name: 'Lira', species: 'Gnom', characterClass: 'Barde', ...emptyStats,
     });
     openTab(harness, 'character');
-    expect(element?.querySelector('h1')?.textContent).toContain('Lira');
-    expect(element?.querySelector('.identity-panel')?.textContent).toContain('Gnom');
-    expect(element?.querySelector('.identity-panel')?.textContent).toContain('Barde');
+    expect(element?.querySelector('.header-name')?.textContent).toContain('Lira');
+    expect(element?.querySelector('.header-sub')?.textContent).toContain('Gnom');
+    expect(element?.querySelector('.header-sub')?.textContent).toContain('Barde');
   });
 
   it('aktualisiert die Stufe in Echtzeit, wenn die Spielleitung sie ändert', async () => {
@@ -504,7 +504,7 @@ describe('Spielraum-Ansichten', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     const level = () =>
-      harness.routeNativeElement?.querySelector('.identity-panel div:nth-child(3) dd')?.textContent?.trim();
+      harness.routeNativeElement?.querySelector('.header-level b')?.textContent?.trim();
     expect(level()).toBe('1');
     await vi.waitFor(() => expect(onChange).toBeDefined());
     characters.load.mockResolvedValue({
@@ -577,7 +577,7 @@ describe('Spielraum-Ansichten', () => {
       expect(element?.textContent).toContain('Der Charakter konnte nicht gespeichert werden');
       expect(name.value).toBe('Mira');
       openTab(harness, 'character');
-      expect(element?.querySelector('h1')?.textContent).toContain('Lira');
+      expect(element?.querySelector('.header-name')?.textContent).toContain('Lira');
     } finally {
       log.mockRestore();
     }
@@ -634,7 +634,7 @@ describe('Spielraum-Ansichten', () => {
       hpCurrent: 0, hpMax: 20, strength: 0, dexterity: 100,
     });
     openTab(harness, 'character');
-    expect(element?.querySelector('.health-panel p')?.textContent).toContain('0 / 20');
+    expect(element?.querySelector('[aria-label="Lebenspunkte"] .value')?.textContent).toContain('0 / 20');
     const attributes = element?.querySelectorAll('.attributes dd');
     expect(attributes?.[0].textContent?.trim()).toBe('0');
     expect(attributes?.[1].textContent?.trim()).toBe('100');

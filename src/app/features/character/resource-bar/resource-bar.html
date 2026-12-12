@@ -1,0 +1,19 @@
+<div class="label">{{ label() }}</div>
+<div
+  class="bar"
+  [class.blue]="color() === 'blue'"
+  [style.--p]="ratio()"
+  role="meter"
+  [attr.aria-label]="label()"
+  aria-valuemin="0"
+  [attr.aria-valuemax]="max() ?? 0"
+  [attr.aria-valuenow]="current() ?? 0"
+  [attr.aria-valuetext]="known() ? text() : 'nicht festgelegt'"
+>
+  <div class="trough">
+    <div class="well"></div>
+    <div class="fill"></div>
+  </div>
+  <img class="frame" src="img/bar/frame.png" alt="" width="900" height="82" />
+  <div class="value">{{ text() }}</div>
+</div>

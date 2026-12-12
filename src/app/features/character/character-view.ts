@@ -25,6 +25,7 @@ import { DiceRoller } from './dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
 import { WorldDisplay } from '../world-display/world-display';
 import { WorldService } from '../../core/world/world.service';
+import { ResourceBar } from './resource-bar/resource-bar';
 
 function statControl(min = 0): FormControl<number | null> {
   return new FormControl<number | null>(null, [
@@ -56,6 +57,7 @@ type PlayerTab = (typeof PLAYER_TABS)[number]['id'];
     DiceRoller,
     QuestJournalView,
     WorldDisplay,
+    ResourceBar,
   ],
   templateUrl: './character-view.html',
   styleUrl: './character-view.scss',

@@ -108,8 +108,10 @@ describe('Ansichten', () => {
     const element = harness.routeNativeElement;
     expect(element?.querySelectorAll('[role="tab"]').length).toBe(9);
 
+    expect(element?.querySelector('.header-panel')).not.toBeNull();
     element?.querySelector<HTMLButtonElement>('#tab-inventory')?.click();
     harness.detectChanges();
+    expect(element?.querySelector('.header-panel')).toBeNull();
     expect(element?.querySelector('#tab-inventory')?.getAttribute('aria-selected')).toBe('true');
     expect(element?.querySelector('.attributes')).toBeNull();
     expect(element?.textContent).toContain('Erstelle einen Charakter, um dein Inventar zu nutzen.');
