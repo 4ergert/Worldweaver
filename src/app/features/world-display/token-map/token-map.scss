@@ -45,8 +45,28 @@ img {
   font:
     bold clamp(1rem, 2vw, 1.4rem) Georgia,
     serif;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--token-scale, 1));
   touch-action: none;
+}
+
+.token.active {
+  z-index: 3;
+  border-color: #fff3da;
+  box-shadow:
+    0 2px 6px #000,
+    0 0 0 4px var(--token-color),
+    0 0 1.4rem 0.3rem var(--token-color);
+}
+
+.logic-only {
+  display: none;
+}
+
+// Am Tisch ist die Karte aus der Ferne lesbar: größere Figuren und Namen
+.table .token-name {
+  max-width: 11rem;
+  margin-top: 0.15rem;
+  font-weight: bold;
 }
 
 .token:disabled {
@@ -78,7 +98,7 @@ img {
   background: #261e17;
   color: #fff3da;
   font: bold 1.1rem Georgia, serif;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--token-scale, 1));
   cursor: pointer;
 }
 
@@ -126,7 +146,7 @@ img {
   color: #fff;
   font: bold 1.1rem Georgia, serif;
   box-shadow: 0 0 1rem #81e899;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--token-scale, 1));
   cursor: pointer;
 }
 

@@ -1,0 +1,61 @@
+:host {
+  position: absolute;
+  top: 4rem;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 0.8rem;
+  width: min(44rem, 80%);
+  transform: translateX(-50%);
+}
+
+.notice {
+  position: relative;
+  padding: 1rem 3.5rem 1rem 1.4rem;
+  border: 2px solid #d3b47f;
+  border-radius: 0.7rem;
+  background: #101315f2;
+  box-shadow: 0 8px 24px #000c;
+  animation: rise 0.4s ease-out;
+}
+
+h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: #ffe0aa;
+}
+
+p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #c9bba8;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}

@@ -7,12 +7,14 @@ import {
   inject,
   input,
   OnDestroy,
+  output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { forestPaths } from '../../../core/campaign/forest-fork.service';
-import { glowMushroomPositions } from '../../../core/campaign/glow-mushrooms.service';
+import { glowMushroomPositions, GlowMushroomId } from '../../../core/campaign/glow-mushrooms.service';
+import { TableService } from '../../../core/table/table.service';
 import { GameRoom } from '../../../core/rooms/game-room.service';
 import { MapTokensService, TokenMap } from '../../../core/world/map-tokens.service';
 import { NpcTokensService } from '../../../core/world/npc-tokens.service';
@@ -84,8 +86,16 @@ export class TokenMapView implements OnDestroy {
   readonly framed = input(false);
   /** Name des aktuellen Ortes für die Plakette im Rahmen-Modus. */
   readonly place = input('');
+  /** Tisch-Tablet: nur die Karte, Texte der Szenen-Bausteine laufen unsichtbar im Hintergrund. */
+  readonly table = input(false);
+  readonly tableMoves = input(true);
+  /** Figur, für die am Tisch Gegenstände eingesammelt werden. */
+  readonly activePlayer = input<string | null>(null);
+  readonly playerSelected = output<string>();
+  readonly playerNeeded = output<void>();
 
   private readonly service = inject(MapTokensService);
+  private readonly tableService = inject(TableService);
   private readonly npcs = inject(NpcTokensService);
   private version = 0;
   private request = 0;
@@ -264,7 +274,27 @@ export class TokenMapView implements OnDestroy {
   }
 
   protected canMove(token: DisplayToken): boolean {
+    if (this.table()) return token.kind === 'player' && this.tableMoves();
     return this.room().role === 'dm' || (token.kind === 'player' && token.id === this.userId());
+  }
+
+  protected selectToken(token: DisplayToken): void {
+    if (this.table() && token.kind === 'player') this.playerSelected.emit(token.id);
+  }
+
+  protected async collectMushroom(id: GlowMushroomId): Promise<void> {
+    const view = this.mushrooms();
+    if (!view) return;
+    if (!this.table()) {
+      await view.collect(id);
+      return;
+    }
+    const player = this.activePlayer();
+    if (!player) {
+      this.playerNeeded.emit();
+      return;
+    }
+    await view.collect(id, () => this.tableService.collectMushroom(this.room().code, id, player));
   }
 
   protected color(token: DisplayToken): string {

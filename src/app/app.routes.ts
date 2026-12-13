@@ -33,5 +33,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/character/character-view').then((m) => m.CharacterView),
     title: 'Charakter | Worldweaver',
   },
+  {
+    path: 'tisch',
+    loadComponent: () => import('./features/table/table-view').then((m) => m.TableView),
+    title: 'Tisch | Worldweaver',
+  },
   { path: '**', redirectTo: 'start' },
 ];

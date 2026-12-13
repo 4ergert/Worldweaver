@@ -1,0 +1,284 @@
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: #070a0b url(/img/dark-forest.png) center / cover;
+  color: #f3eadc;
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  // Wischen und Doppeltippen sollen den Tisch nicht stören
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+h1,
+h2,
+button {
+  font-family: var(--font-display);
+}
+
+.screen {
+  display: grid;
+  place-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+  text-align: center;
+}
+
+.start {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.start-title {
+  font-size: clamp(2.4rem, 8vw, 5rem);
+  color: #ffe0aa;
+  text-shadow: 0 0 1.5rem #5fd8c8aa;
+}
+
+.start-hint {
+  font-size: 1.4rem;
+  color: #aebdb4;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.content {
+  position: relative;
+  min-height: 0;
+}
+
+.stage {
+  --cut: clamp(34px, 5vw, 64px);
+  position: absolute;
+  inset: 0.4rem;
+}
+
+.stage.hidden {
+  display: none;
+}
+
+// Die Karte liegt hinter dem Rahmen und reicht bis unter dessen Rand
+.viewport {
+  position: absolute;
+  inset: calc(var(--cut) * 0.36);
+  display: flex;
+  overflow: auto;
+  background: #0a0d0e;
+  container-type: size;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: none;
+  // Auf dem Tisch zählt die Wahrnehmung von weitem: Figuren und Namen größer als am Handy
+  --token-scale: 1.5;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// 3:2 wie das Kartenbild; passt komplett in den Ausschnitt und wächst mit dem Zoom
+.board {
+  position: relative;
+  flex: none;
+  width: calc(min(100cqw, 150cqh) * var(--zoom, 1));
+  margin: auto;
+  aspect-ratio: 3 / 2;
+  transition: opacity 0.45s ease;
+}
+
+.board.fading {
+  opacity: 0;
+}
+
+.board > app-token-map,
+.board > app-forest-map {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: solid transparent;
+  border-width: var(--cut);
+  border-image: url(/img/map-frame.webp) 110 fill / var(--cut) / 0 stretch;
+  filter: drop-shadow(0 6px 10px #000b);
+  pointer-events: none;
+}
+
+.controls {
+  position: absolute;
+  right: calc(var(--cut) * 0.6);
+  bottom: calc(var(--cut) * 0.6);
+  z-index: 3;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chip,
+.round {
+  min-height: 3.2rem;
+  border: 1px solid #756044;
+  border-radius: 0.5rem;
+  background: #0b1113e6;
+  color: #ece4cf;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.chip {
+  padding: 0 1.1rem;
+  letter-spacing: 0.05em;
+}
+
+.chip[aria-pressed='true'] {
+  background: #1d2a2c;
+  box-shadow: inset 0 -3px 0 #d3b47f;
+  color: #fff3d2;
+}
+
+.round {
+  width: 3.2rem;
+  padding: 0;
+  font-size: 1.5rem;
+}
+
+.panel {
+  position: absolute;
+  inset: 0.4rem;
+  overflow: auto;
+  padding: 1.5rem clamp(1rem, 5vw, 4rem);
+  border: 2px solid #49433a;
+  border-radius: 0.7rem;
+  background: #101315e6;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.menu {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1rem;
+
+  button {
+    min-height: 3.4rem;
+    padding: 0 1.6rem;
+    border: 1px solid #756044;
+    border-radius: 0.5rem;
+    background: #1d2a2c;
+    color: #ece4cf;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  .danger {
+    border-color: #8c3a30;
+    background: #3a1a17;
+  }
+}
+
+.tab-bar {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.5rem, 4vw, 3rem);
+  padding: 0 1rem env(safe-area-inset-bottom);
+  border-top: 1px solid #49433a;
+  background: #101315;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 7rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-top: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #c9bba8;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tab.active {
+  border-top-color: #d3b47f;
+  color: #ffe0aa;
+}
+
+.tab-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+  opacity: 0.6;
+}
+
+.tab.active .tab-icon {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #5fd8c8);
+}
+
+.logic-only {
+  display: none;
+}
+
+.offline {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  z-index: 6;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid #8c3a30;
+  border-radius: 2rem;
+  background: #3a1a17;
+  color: #ffd2be;
+  transform: translateX(-50%);
+}
+
+.toast {
+  position: absolute;
+  bottom: 1.2rem;
+  left: 50%;
+  z-index: 6;
+  max-width: 80%;
+  margin: 0;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid #d3b47f;
+  border-radius: 2rem;
+  background: #101315f2;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-hint {
+    animation: none;
+  }
+
+  .board {
+    transition: none;
+  }
+}

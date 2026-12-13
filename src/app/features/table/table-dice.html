@@ -1,0 +1,8 @@
+<div class="stage">
+  <app-d20-die [sides]="roll()?.sides ?? 20" [roll]="roll() ?? null" (landed)="onLanded($event)" />
+  <p class="result" [class.on]="landed()" aria-live="polite">
+    @if (roll(); as current) {
+      {{ current.playerName }} · W{{ current.sides }}: <b>{{ current.value }}</b>
+    }
+  </p>
+</div>

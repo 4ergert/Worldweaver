@@ -10,6 +10,11 @@ import {
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 
+function ownsNavigation(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return path === '/charakter' || path === '/tisch';
+}
+
 @Component({
   selector: 'app-root',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -21,13 +26,13 @@ export class App {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private previousUserId: string | null | undefined;
-  // Die Spieleransicht bringt ihre eigene untere Navigation mit.
+  // Die Spieleransicht und der Tisch bringen ihre eigene Navigation mit.
   protected readonly hideFooter = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects.split(/[?#]/)[0] === '/charakter'),
+      map((event) => ownsNavigation(event.urlAfterRedirects)),
     ),
-    { initialValue: this.router.url.split(/[?#]/)[0] === '/charakter' },
+    { initialValue: ownsNavigation(this.router.url) },
   );
 
   constructor() {

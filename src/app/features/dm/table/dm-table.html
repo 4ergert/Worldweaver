@@ -1,0 +1,70 @@
+<div class="card">
+  <h2>Tisch-Tablet</h2>
+  <p>
+    Ein Tablet in der Tischmitte zeigt allen Mitspielenden die Karte. Es koppelt sich über einen
+    QR-Code, der 24 Stunden gültig ist.
+  </p>
+  @if (connection() === 'disconnected') {
+    <p role="status">Änderungen werden nicht automatisch aktualisiert.</p>
+    <button type="button" (click)="retry()">Erneut verbinden</button>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (state(); as current) {
+    <p aria-live="polite">
+      @if (current.tables) {
+        {{ current.tables === 1 ? '1 Tablet verbunden.' : current.tables + ' Tablets verbunden.' }}
+      } @else {
+        Kein Tablet verbunden.
+      }
+    </p>
+    <div class="actions">
+      <button type="button" (click)="showCode()" [disabled]="busy()">QR-Code für Tablet anzeigen</button>
+      @if (current.tables) {
+        <button type="button" (click)="disconnect()" [disabled]="busy()">Alle Tablets trennen</button>
+      }
+    </div>
+    @if (code(); as tablet) {
+      <figure class="code">
+        <img [src]="tablet.image" width="360" height="360" alt="QR-Code zum Koppeln des Tablets" />
+        <figcaption>
+          Öffne am Tablet die Kamera-App und scanne den Code. Gültig bis
+          {{ tablet.expiresAt.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) }}.
+        </figcaption>
+        <label>
+          Link
+          <input type="text" readonly [value]="tablet.link" (focus)="$any($event.target).select()" />
+        </label>
+        <div class="actions">
+          <button type="button" (click)="copyLink()">{{ copied() ? 'Kopiert' : 'Link kopieren' }}</button>
+          <button type="button" (click)="hideCode()">QR-Code ausblenden</button>
+        </div>
+      </figure>
+    }
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="current.moves"
+        [disabled]="busy()"
+        (change)="setMoves($any($event.target).checked)"
+      />
+      Tablet darf Figuren bewegen und Pilze einsammeln
+    </label>
+    <h3>Hinweis auf dem Tablet</h3>
+    <label>
+      Text (höchstens 300 Zeichen)
+      <textarea #hint maxlength="300" rows="3" [value]="current.hint ?? ''"></textarea>
+    </label>
+    <div class="actions">
+      <button type="button" (click)="setHint(hint.value)" [disabled]="busy() || !hint.value.trim()">
+        Hinweis anzeigen
+      </button>
+      @if (current.hint) {
+        <button type="button" (click)="setHint('')" [disabled]="busy()">Hinweis ausblenden</button>
+      }
+    </div>
+  } @else if (!error() && connection() === 'connecting') {
+    <p role="status">Tischstatus wird geladen …</p>
+  }
+</div>

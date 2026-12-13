@@ -15,34 +15,16 @@ import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
 import { TokenMap } from '../../core/world/map-tokens.service';
 import { ParticipantConnection, ParticipantsService } from '../../core/rooms/participants.service';
 import { CampaignScene, GameWorld, WorldService } from '../../core/world/world.service';
+import { currentLocation, sceneMaps } from '../../core/world/scene-maps';
 import { TokenMapView } from './token-map/token-map';
 import { CampaignFinaleView } from './campaign-finale/campaign-finale';
+import { ForestMap } from './forest-map/forest-map';
 import { MapFrame } from './map-frame/map-frame';
 import { DiceRoller } from '../character/dice/dice-roller';
 
-const locationNames: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, string> = {
-  forest_edge: 'Waldrand',
-  forest_encounter: 'Düsterwald',
-  forest_fork: 'Weggabelung',
-  owl_bridge: 'Steinbrücke',
-  baba_yaga_hut: 'Baba Jagas Hütte',
-  glow_mushrooms: 'Glühpilzlichtung',
-};
-
-const sceneMaps: Partial<Record<CampaignScene, TokenMap>> = {
-  tavern: 'tavern',
-  campaign_ending: 'tavern',
-  forest_edge: 'forest_edge',
-  forest_encounter: 'forest_encounter',
-  forest_fork: 'forest_fork',
-  owl_bridge: 'owl_bridge',
-  baba_yaga_hut: 'hut',
-  glow_mushrooms: 'glow_mushrooms',
-};
-
 @Component({
   selector: 'app-world-display',
-  imports: [TokenMapView, CampaignFinaleView, DiceRoller, MapFrame, NgTemplateOutlet],
+  imports: [TokenMapView, CampaignFinaleView, DiceRoller, ForestMap, MapFrame, NgTemplateOutlet],
   templateUrl: './world-display.html',
   styleUrl: './world-display.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,7 +59,7 @@ export class WorldDisplay implements OnDestroy {
   }
 
   protected currentLocation(scene: CampaignScene, startLocation: string): string {
-    return scene === 'tavern' || scene === 'campaign_ending' ? startLocation : locationNames[scene];
+    return currentLocation(scene, startLocation);
   }
 
   protected waypointId(scene: CampaignScene): ForestWaypointId {

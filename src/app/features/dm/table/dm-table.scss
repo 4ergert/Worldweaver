@@ -1,0 +1,43 @@
+.error {
+  color: #ffd2be;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.code {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin: 1rem 0;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    background: #fff;
+  }
+
+  label,
+  input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}

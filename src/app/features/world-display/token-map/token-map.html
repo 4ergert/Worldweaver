@@ -30,7 +30,7 @@
   }
 </ng-template>
 <ng-template #surfaceTpl>
-  <div class="map-surface" [class.fill]="framed()" #surface>
+  <div class="map-surface" [class.fill]="framed() || table()" [class.table]="table()" #surface>
     <img [src]="mapImage().src" [alt]="mapImage().alt" />
     @if (map() === 'glow_mushrooms') {
       @if (!mushrooms()?.thirdVisible()) {
@@ -50,11 +50,11 @@
           [disabled]="mushroom.collected || mushrooms()?.saving()"
           [attr.aria-label]="'Pilz ' + mushroom.id + (mushroom.collected ? ' eingesammelt' : ' einsammeln')"
           [attr.title]="'Pilz ' + mushroom.id + (mushroom.collected ? ' · Eingesammelt' : ' einsammeln')"
-          (click)="mushrooms()?.collect(mushroom.id)"
+          (click)="collectMushroom(mushroom.id)"
         >{{ mushroom.collected ? '✓' : mushroom.id }}</button>
       }
     }
-    @if (map() === 'owl_bridge' && bridge()?.state(); as bridgeState) {
+    @if (map() === 'owl_bridge' && !table() && bridge()?.state(); as bridgeState) {
       <span class="bridge-indicator" [class.open]="bridgeState.open" aria-hidden="true">
         {{ bridgeState.open ? 'Weg freigegeben' : 'Weg noch nicht freigegeben' }}
       </span>
@@ -80,7 +80,8 @@
         class="token"
         type="button"
         [class.movable]="canMove(token)"
-        [disabled]="!canMove(token)"
+        [class.active]="table() && token.kind === 'player' && token.id === activePlayer()"
+        [disabled]="!canMove(token) && !table()"
         [style.left.%]="position(token).x"
         [style.top.%]="position(token).y"
         [style.--token-color]="color(token)"
@@ -91,6 +92,7 @@
         "
         [attr.title]="token.name"
         (pointerdown)="startDrag($event, token)"
+        (click)="selectToken(token)"
         (pointermove)="dragTo($event, surface)"
         (pointerup)="endDrag($event, surface)"
         (pointercancel)="cancelDrag($event)"
@@ -102,7 +104,9 @@
     }
   </div>
 </ng-template>
-@if (framed()) {
+@if (table()) {
+  <ng-container *ngTemplateOutlet="surfaceTpl" />
+} @else if (framed()) {
   <app-map-frame [focusX]="focus().x" [focusY]="focus().y" [place]="place()">
     <ng-container *ngTemplateOutlet="surfaceTpl" />
   </app-map-frame>
@@ -115,12 +119,14 @@
     <figcaption>{{ mapImage().caption }}</figcaption>
   </figure>
 }
-@if (map() === 'forest_fork') {
-  <app-forest-fork [roomCode]="room().code" [roomId]="roomId()" mode="map" />
-}
-@if (map() === 'owl_bridge') {
-  <app-owl-bridge [roomCode]="room().code" [roomId]="roomId()" mode="map" />
-}
-@if (map() === 'glow_mushrooms') {
-  <app-glow-mushrooms [roomCode]="room().code" [roomId]="roomId()" mode="map" />
-}
+<div [class.logic-only]="table()">
+  @if (map() === 'forest_fork') {
+    <app-forest-fork [roomCode]="room().code" [roomId]="roomId()" mode="map" />
+  }
+  @if (map() === 'owl_bridge') {
+    <app-owl-bridge [roomCode]="room().code" [roomId]="roomId()" mode="map" />
+  }
+  @if (map() === 'glow_mushrooms') {
+    <app-glow-mushrooms [roomCode]="room().code" [roomId]="roomId()" mode="map" />
+  }
+</div>

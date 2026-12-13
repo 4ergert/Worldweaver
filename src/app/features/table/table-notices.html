@@ -1,0 +1,9 @@
+@for (notice of notices(); track notice.key) {
+  <aside class="notice">
+    <h2>{{ notice.title }}</h2>
+    <p>{{ notice.text }}</p>
+    <button type="button" class="close" aria-label="Ausblenden" (click)="dismissed.emit(notice.key)">
+      ×
+    </button>
+  </aside>
+}

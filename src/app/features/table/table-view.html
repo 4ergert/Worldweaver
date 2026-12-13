@@ -1,0 +1,176 @@
+@switch (phase()) {
+  @case ('loading') {
+    <div class="screen"><p role="status">Tisch wird verbunden …</p></div>
+  }
+  @case ('start') {
+    <button class="screen start" type="button" (click)="begin()">
+      <span class="start-title">Worldweaver</span>
+      <span class="start-hint">Zum Starten tippen</span>
+    </button>
+  }
+  @case ('ready') {
+    <div class="shell">
+      <div class="content">
+        <div class="stage" [class.hidden]="tab() !== 'map'">
+          <div
+            class="viewport"
+            #viewport
+            role="region"
+            aria-label="Spielfeld, zoom- und verschiebbar"
+            (wheel)="onWheel($event)"
+            (pointerdown)="onPointerDown($event)"
+            (pointermove)="onPointerMove($event)"
+            (pointerup)="onPointerEnd($event)"
+            (pointercancel)="onPointerEnd($event)"
+          >
+            @if (shown(); as current) {
+              <div class="board" #board [class.fading]="fading()">
+                @if (detail(); as map) {
+                  @if (room(); as tableRoom) {
+                    <app-token-map
+                      [room]="tableRoom"
+                      [roomId]="current.roomId"
+                      userId=""
+                      [map]="map"
+                      [table]="true"
+                      [tableMoves]="tableState()?.moves ?? false"
+                      [activePlayer]="activePlayer()"
+                      (playerSelected)="selectPlayer($event)"
+                      (playerNeeded)="needPlayer()"
+                    />
+                  }
+                } @else {
+                  <app-forest-map
+                    [revealed]="current.revealedWaypoints"
+                    [scene]="current.campaignScene"
+                    [place]="place()"
+                  />
+                }
+              </div>
+            }
+          </div>
+          <div class="frame" aria-hidden="true"></div>
+          <div class="controls" role="group" aria-label="Kartenansicht">
+            @if (detailMap()) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="mapView() === 'region'"
+                (click)="setMapView('region')"
+              >
+                Wald
+              </button>
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="mapView() === 'detail'"
+                (click)="setMapView('detail')"
+              >
+                Szene
+              </button>
+            }
+            <button type="button" class="round" aria-label="Verkleinern" (click)="zoomBy(0.7)">−</button>
+            <button type="button" class="round" aria-label="Ganze Karte zeigen" (click)="resetZoom()">⤢</button>
+            <button type="button" class="round" aria-label="Vergrößern" (click)="zoomBy(1.4)">+</button>
+          </div>
+        </div>
+
+        @switch (tab()) {
+          @case ('quests') {
+            <section class="panel">
+              @if (room(); as tableRoom) {
+                <app-quest-journal [roomCode]="tableRoom.code" mode="view" />
+              }
+            </section>
+          }
+          @case ('combat') {
+            <section class="panel">
+              <h1>Kampf</h1>
+              <p>Der Kampfbereich folgt noch.</p>
+            </section>
+          }
+          @case ('menu') {
+            <section class="panel menu">
+              <h1>Menü</h1>
+              <p>
+                Dieser Tisch ist mit der Gruppe gekoppelt und bleibt bis
+                {{ session()?.expiresAt?.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) }}
+                verbunden.
+              </p>
+              @if (fullscreen.supported) {
+                <button type="button" (click)="toggleFullscreen()">
+                  {{ fullscreen.active() ? 'Vollbild beenden' : 'Vollbild starten' }}
+                </button>
+              }
+              <p>
+                {{
+                  wakeLock.active()
+                    ? 'Der Bildschirm bleibt an.'
+                    : wakeLock.supported
+                      ? 'Der Bildschirm kann sich ausschalten.'
+                      : 'Dieses Gerät kann den Bildschirm nicht wachhalten. Stelle die Bildschirmsperre in den Geräteeinstellungen auf „nie“.'
+                }}
+              </p>
+              <button type="button" class="danger" (click)="leave()">
+                {{ confirmLeave() ? 'Wirklich trennen?' : 'Tisch trennen' }}
+              </button>
+            </section>
+          }
+        }
+      </div>
+
+      <nav class="tab-bar" aria-label="Tischbereiche">
+        @for (item of tabs; track item.id) {
+          <button
+            type="button"
+            class="tab"
+            [class.active]="tab() === item.id"
+            [attr.aria-current]="tab() === item.id ? 'page' : null"
+            (click)="selectTab(item.id)"
+          >
+            <img class="tab-icon" [src]="'img/nav/' + item.id + '.png'" alt="" width="40" height="40" />
+            <span class="tab-label">{{ item.label }}</span>
+          </button>
+        }
+      </nav>
+
+      <div class="logic-only">
+        @if (world(); as current) {
+          @if (room(); as tableRoom) {
+            @if (current.campaignScene === 'forest_fork') {
+              <app-forest-fork [roomCode]="tableRoom.code" [roomId]="current.roomId" mode="map" />
+            }
+            @if (current.campaignScene === 'owl_bridge') {
+              <app-owl-bridge [roomCode]="tableRoom.code" [roomId]="current.roomId" mode="map" />
+            }
+            @if (current.campaignScene === 'campaign_ending') {
+              <app-campaign-finale [roomCode]="tableRoom.code" [roomId]="current.roomId" mode="map" />
+            }
+          }
+        }
+      </div>
+
+      @if (connection() === 'disconnected') {
+        <button class="offline" type="button" (click)="reconnect()">
+          Verbindung unterbrochen · neu verbinden
+        </button>
+      }
+
+      @if (notices().length) {
+        <app-table-notices [notices]="notices()" (dismissed)="dismiss($event)" />
+      }
+
+      @if (toast()) {
+        <p class="toast" role="status">{{ toast() }}</p>
+      }
+
+      <app-table-dice [roll]="dice()" />
+    </div>
+  }
+  @default {
+    <div class="screen">
+      <h1>Tisch</h1>
+      <p role="status">{{ message() }}</p>
+    </div>
+  }
+}

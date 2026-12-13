@@ -21,7 +21,7 @@ export class CampaignFinaleView implements OnDestroy {
   readonly roomCode = input.required<string>();
   readonly roomId = input.required<string>();
   readonly mode = input.required<'map' | 'dm'>();
-  protected readonly state = signal<CampaignFinale | null>(null);
+  readonly state = signal<CampaignFinale | null>(null);
   protected readonly saving = signal(false);
   protected readonly connection = signal<ParticipantConnection>('connecting');
   protected readonly error = signal('');

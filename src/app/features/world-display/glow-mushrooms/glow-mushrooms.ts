@@ -106,10 +106,10 @@ export class GlowMushroomsView implements OnDestroy {
     void this.connect(this.roomCode(), this.roomId(), this.mode() === 'dm', version);
   }
 
-  async collect(id: GlowMushroomId): Promise<void> {
+  async collect(id: GlowMushroomId, action?: () => Promise<void>): Promise<void> {
     const mushroom = this.state()?.find((item) => item.id === id);
     if (this.mode() !== 'map' || this.saving() || !mushroom?.visible || mushroom.collected) return;
-    await this.save(() => this.service.setCollected(this.roomCode(), id, true));
+    await this.save(action ?? (() => this.service.setCollected(this.roomCode(), id, true)));
   }
 
   protected async restore(mushroom: GlowMushroom): Promise<void> {
