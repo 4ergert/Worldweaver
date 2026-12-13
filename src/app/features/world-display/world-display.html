@@ -5,7 +5,7 @@
   }
   @if (loading()) {
     <p role="status">Gruppen werden geladen …</p>
-  } @else if (groups().length && !roomCode()) {
+  } @else if (!roomCode() && groups().length) {
     <label for="world-group">Gruppe auswählen</label>
     <select id="world-group" #groupSelect (change)="selectGroup(groupSelect.value)">
       @if (!room()) {
@@ -17,7 +17,7 @@
         </option>
       }
     </select>
-  } @else if (!error()) {
+  } @else if (!groups().length && !error()) {
     <p>Erstelle eine Gruppe oder tritt einer Gruppe bei, um ihre Welt zu sehen.</p>
   }
   @if (selectionError()) {
@@ -32,167 +32,214 @@
     <p role="status">Welt wird geladen …</p>
   }
   @if (world(); as currentWorld) {
-    @if (currentWorld.description) {
-      <p class="description">{{ currentWorld.description }}</p>
+    @let detailMap = sceneMap(currentWorld.campaignScene);
+    @let place = currentLocation(currentWorld.campaignScene, currentWorld.startLocation);
+    @let point = mapPoint(currentWorld.campaignScene);
+
+    <ng-template #forestVisual>
+      <img
+        src="maps/duesterwald-2-5d.png"
+        alt="Waldübersicht mit aufgedeckten und verdeckten Bereichen"
+      />
+      <svg class="forest-fog" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="forest-fog-area">
+            <stop offset="65%" stop-color="white" />
+            <stop offset="100%" stop-color="white" stop-opacity="0" />
+          </radialGradient>
+          <filter
+            id="forest-fog-edge"
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            filterUnits="userSpaceOnUse"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.16 0.12"
+              numOctaves="3"
+              seed="11"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="2.5"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+          <mask id="forest-fog-mask">
+            <rect width="100" height="100" fill="black" />
+            <g filter="url(#forest-fog-edge)">
+              @for (waypoint of waypoints; track waypoint.id) {
+                @if (!currentWorld.revealedWaypoints.includes(waypoint.id)) {
+                  <ellipse
+                    [attr.cx]="waypoint.x"
+                    [attr.cy]="waypoint.y"
+                    rx="12"
+                    ry="18"
+                    fill="url(#forest-fog-area)"
+                  />
+                }
+              }
+            </g>
+          </mask>
+          <filter id="forest-fog-clouds" x="0" y="0" width="100%" height="100%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.045 0.075"
+              numOctaves="5"
+              seed="7"
+              stitchTiles="stitch"
+            />
+            <feColorMatrix
+              type="matrix"
+              values="0.23 0.23 0.23 0 0.16  0.23 0.23 0.23 0 0.20  0.23 0.23 0.23 0 0.19  0 0 0 0 0.90"
+            />
+          </filter>
+        </defs>
+        <g mask="url(#forest-fog-mask)">
+          <rect width="100" height="100" fill="#697975" />
+          <rect width="100" height="100" filter="url(#forest-fog-clouds)" />
+        </g>
+      </svg>
+      @if (currentWorld.revealedWaypoints.includes(waypointId(currentWorld.campaignScene))) {
+        <span
+          class="map-marker"
+          [style.left.%]="point.x"
+          [style.top.%]="point.y"
+          [attr.aria-label]="'Aktueller Standort: ' + place"
+          [attr.title]="place"
+        ></span>
+      }
+    </ng-template>
+
+    <ng-template #mapToggle>
+      @if (detailMap) {
+        <div class="map-toggle">
+          <div class="segments" role="group" aria-label="Kartenansicht, gilt nur für dieses Gerät">
+            <button
+              type="button"
+              [attr.aria-pressed]="mapView() === 'region'"
+              (click)="setMapView('region')"
+            >
+              Waldkarte
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="mapView() === 'detail'"
+              (click)="setMapView('detail')"
+            >
+              {{ sceneLabel(currentWorld.campaignScene) }}
+            </button>
+          </div>
+        </div>
+      }
+    </ng-template>
+
+    @if (roomCode()) {
+      @if (worldConnection() === 'disconnected') {
+        <p role="status">Weltänderungen werden nicht automatisch aktualisiert.</p>
+        <button type="button" (click)="retryWorld()">Erneut verbinden</button>
+      }
+      @if (detailMap && mapView() === 'detail') {
+        @if (room(); as activeRoom) {
+          <app-token-map
+            [room]="activeRoom"
+            [roomId]="currentWorld.roomId"
+            [userId]="currentUserId()"
+            [map]="detailMap"
+            [framed]="true"
+            [place]="place"
+          >
+            <ng-container *ngTemplateOutlet="mapToggle" />
+          </app-token-map>
+        }
+      } @else {
+        <app-map-frame [focusX]="point.x" [focusY]="point.y" [place]="place">
+          <div class="forest-map-visual fill">
+            <ng-container *ngTemplateOutlet="forestVisual" />
+          </div>
+        </app-map-frame>
+        <ng-container *ngTemplateOutlet="mapToggle" />
+      }
+      @if (currentWorld.campaignScene === 'campaign_ending') {
+        @if (room(); as activeRoom) {
+          <app-campaign-finale [roomCode]="activeRoom.code" [roomId]="currentWorld.roomId" mode="map" />
+        }
+      }
     } @else {
-      <p>Für diese Welt wurde noch keine Beschreibung hinterlegt.</p>
-    }
-    @if (worldConnection() === 'disconnected') {
-      <p role="status">Weltänderungen werden nicht automatisch aktualisiert.</p>
-      <button type="button" (click)="retryWorld()">Erneut verbinden</button>
-    }
-    <h2>
-      Aktueller Ort: {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
-    </h2>
-    @if (room(); as activeRoom) {
-      @if (!roomCode()) {
+      @if (currentWorld.description) {
+        <p class="description">{{ currentWorld.description }}</p>
+      } @else {
+        <p>Für diese Welt wurde noch keine Beschreibung hinterlegt.</p>
+      }
+      @if (worldConnection() === 'disconnected') {
+        <p role="status">Weltänderungen werden nicht automatisch aktualisiert.</p>
+        <button type="button" (click)="retryWorld()">Erneut verbinden</button>
+      }
+      <h2>Aktueller Ort: {{ place }}</h2>
+      @if (room(); as activeRoom) {
         <app-dice-roller [roomCode]="activeRoom.code" mode="view" />
       }
-    }
-    @if (currentWorld.campaignScene === 'campaign_ending') {
-      @if (room(); as activeRoom) {
-        <app-campaign-finale [roomCode]="activeRoom.code" [roomId]="currentWorld.roomId" mode="map" />
-      }
-    }
-    @let detailMap = sceneMap(currentWorld.campaignScene);
-    @if (detailMap) {
-      <p>
-        Gemeinsame Ansicht:
-        {{ currentWorld.sharedMapView === 'region' ? 'Waldübersicht' : 'Aktueller Ort' }}. Der
-        Wechsel hier gilt nur für dieses Gerät.
-      </p>
-      <button class="scene-map-toggle" type="button" (click)="toggleSceneMap()">
-        {{
-          mapView() === 'detail'
-            ? 'Waldkarte anzeigen'
-            : currentWorld.campaignScene === 'baba_yaga_hut'
-              ? 'Hütteninnenraum ansehen'
-              : 'Szenenkarte anzeigen'
-        }}
-      </button>
-    }
-    @if (detailMap && mapView() === 'detail') {
-      @if (room(); as activeRoom) {
-        <app-token-map
-          [room]="activeRoom"
-          [roomId]="currentWorld.roomId"
-          [userId]="currentUserId()"
-          [map]="detailMap"
-        />
-      }
-    } @else {
-      <p>Die Spielleitung deckt die Orte im Nebel nach und nach auf.</p>
-      @let point = mapPoint(currentWorld.campaignScene);
-      <figure class="map forest-map">
-        <div class="forest-map-visual">
-          <img
-            src="maps/duesterwald-2-5d.png"
-            alt="Waldübersicht mit aufgedeckten und verdeckten Bereichen"
-          />
-          <svg
-            class="forest-fog"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <defs>
-              <radialGradient id="forest-fog-area">
-                <stop offset="65%" stop-color="white" />
-                <stop offset="100%" stop-color="white" stop-opacity="0" />
-              </radialGradient>
-              <filter
-                id="forest-fog-edge"
-                x="0"
-                y="0"
-                width="100"
-                height="100"
-                filterUnits="userSpaceOnUse"
-              >
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.16 0.12"
-                  numOctaves="3"
-                  seed="11"
-                  result="noise"
-                />
-                <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="noise"
-                  scale="2.5"
-                  xChannelSelector="R"
-                  yChannelSelector="G"
-                />
-              </filter>
-              <mask id="forest-fog-mask">
-                <rect width="100" height="100" fill="black" />
-                <g filter="url(#forest-fog-edge)">
-                  @for (waypoint of waypoints; track waypoint.id) {
-                    @if (!currentWorld.revealedWaypoints.includes(waypoint.id)) {
-                      <ellipse
-                        [attr.cx]="waypoint.x"
-                        [attr.cy]="waypoint.y"
-                        rx="12"
-                        ry="18"
-                        fill="url(#forest-fog-area)"
-                      />
-                    }
-                  }
-                </g>
-              </mask>
-              <filter id="forest-fog-clouds" x="0" y="0" width="100%" height="100%">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.045 0.075"
-                  numOctaves="5"
-                  seed="7"
-                  stitchTiles="stitch"
-                />
-                <feColorMatrix
-                  type="matrix"
-                  values="0.23 0.23 0.23 0 0.16  0.23 0.23 0.23 0 0.20  0.23 0.23 0.23 0 0.19  0 0 0 0 0.90"
-                />
-              </filter>
-            </defs>
-            <g mask="url(#forest-fog-mask)">
-              <rect width="100" height="100" fill="#697975" />
-              <rect width="100" height="100" filter="url(#forest-fog-clouds)" />
-            </g>
-          </svg>
-          @if (currentWorld.revealedWaypoints.includes(waypointId(currentWorld.campaignScene))) {
-            <span
-              class="map-marker"
-              [style.left.%]="point.x"
-              [style.top.%]="point.y"
-              [attr.aria-label]="
-                'Aktueller Standort: ' +
-                currentLocation(currentWorld.campaignScene, currentWorld.startLocation)
-              "
-              [attr.title]="currentLocation(currentWorld.campaignScene, currentWorld.startLocation)"
-            ></span>
-          }
-        </div>
-        <figcaption>
-          Düsterwald · Aktueller Ort:
-          {{ currentLocation(currentWorld.campaignScene, currentWorld.startLocation) }}
-        </figcaption>
-      </figure>
-      <h3>Wegpunkte</h3>
-      <ol class="waypoints">
-        @for (waypoint of waypoints; track waypoint.id) {
-          <li
-            [attr.aria-current]="
-              currentWorld.revealedWaypoints.includes(waypoint.id) &&
-              waypoint.id === waypointId(currentWorld.campaignScene)
-                ? 'location'
-                : null
-            "
-          >
-            {{
-              currentWorld.revealedWaypoints.includes(waypoint.id) ? waypoint.name : 'Unentdeckt'
-            }}
-          </li>
+      @if (currentWorld.campaignScene === 'campaign_ending') {
+        @if (room(); as activeRoom) {
+          <app-campaign-finale [roomCode]="activeRoom.code" [roomId]="currentWorld.roomId" mode="map" />
         }
-      </ol>
+      }
+      @if (detailMap) {
+        <p>
+          Gemeinsame Ansicht:
+          {{ currentWorld.sharedMapView === 'region' ? 'Waldübersicht' : 'Aktueller Ort' }}. Der
+          Wechsel hier gilt nur für dieses Gerät.
+        </p>
+        <button class="scene-map-toggle" type="button" (click)="toggleSceneMap()">
+          {{
+            mapView() === 'detail'
+              ? 'Waldkarte anzeigen'
+              : currentWorld.campaignScene === 'baba_yaga_hut'
+                ? 'Hütteninnenraum ansehen'
+                : 'Szenenkarte anzeigen'
+          }}
+        </button>
+      }
+      @if (detailMap && mapView() === 'detail') {
+        @if (room(); as activeRoom) {
+          <app-token-map
+            [room]="activeRoom"
+            [roomId]="currentWorld.roomId"
+            [userId]="currentUserId()"
+            [map]="detailMap"
+          />
+        }
+      } @else {
+        <p>Die Spielleitung deckt die Orte im Nebel nach und nach auf.</p>
+        <figure class="map forest-map">
+          <div class="forest-map-visual">
+            <ng-container *ngTemplateOutlet="forestVisual" />
+          </div>
+          <figcaption>Düsterwald · Aktueller Ort: {{ place }}</figcaption>
+        </figure>
+        <h3>Wegpunkte</h3>
+        <ol class="waypoints">
+          @for (waypoint of waypoints; track waypoint.id) {
+            <li
+              [attr.aria-current]="
+                currentWorld.revealedWaypoints.includes(waypoint.id) &&
+                waypoint.id === waypointId(currentWorld.campaignScene)
+                  ? 'location'
+                  : null
+              "
+            >
+              {{
+                currentWorld.revealedWaypoints.includes(waypoint.id) ? waypoint.name : 'Unentdeckt'
+              }}
+            </li>
+          }
+        </ol>
+      }
     }
   }
 </section>

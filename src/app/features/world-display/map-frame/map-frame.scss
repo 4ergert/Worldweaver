@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  height: var(--map-height, 24rem);
+}
+
+.stage {
+  --cut: clamp(34px, 14vw, 56px);
+  position: relative;
+  height: 100%;
+}
+
+// Die Karte liegt hinter dem Rahmen und reicht bis unter dessen Rand
+.viewport {
+  position: absolute;
+  inset: calc(var(--cut) * 0.36);
+  overflow: auto;
+  background: #0a0d0e;
+  container-type: size;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffbd94;
+    outline-offset: 2px;
+  }
+}
+
+// 3:2 wie das Kartenbild; füllt den Ausschnitt in der Höhe, in der Breite nur bei Bedarf mehr
+.layer {
+  position: relative;
+  width: max(100cqw, 150cqh);
+  aspect-ratio: 3 / 2;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: solid transparent;
+  border-width: var(--cut);
+  border-image: url(/img/map-frame.webp) 110 fill / var(--cut) / 0 stretch;
+  filter: drop-shadow(0 6px 10px #000b);
+  pointer-events: none;
+}
+
+.place {
+  position: absolute;
+  bottom: calc(var(--cut) * 0.5 + 0.45rem);
+  left: 50%;
+  z-index: 3;
+  max-width: calc(100% - var(--cut) * 2);
+  margin: 0;
+  padding: 0.3rem 1rem;
+  // border: 1px solid #49433a;
+  border-radius: 2rem;
+  // background: #0b1113d9;
+  font-size: 0.98rem;
+  color: #aebdb4;
+  text-shadow: 0 1px 2px #000;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  b {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: #ece4cf;
+  }
+}

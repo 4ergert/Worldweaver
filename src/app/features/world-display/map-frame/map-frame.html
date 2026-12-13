@@ -1,0 +1,11 @@
+<div class="stage">
+  <div class="viewport" #viewport tabindex="0" role="region" aria-label="Karte, verschiebbar">
+    <div class="layer">
+      <ng-content />
+    </div>
+  </div>
+  <div class="frame" aria-hidden="true"></div>
+  @if (place()) {
+    <p class="place"><b>{{ place() }}</b></p>
+  }
+</div>

@@ -43,6 +43,12 @@ h2 {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
+// Die Karte soll den Platz bekommen: kaum Rand, keine Überschrift
+.tab-content.map-tab {
+  gap: 0;
+  padding: 0.5rem 0.5rem calc(5.5rem + env(safe-area-inset-bottom));
+}
+
 .panel {
   padding: 0.9rem;
   border: 1px solid #49433a;
@@ -158,7 +164,7 @@ h2 {
   display: grid;
   margin: 0;
 
-  > div {
+  >div {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
@@ -284,4 +290,14 @@ select {
 .tab.active .tab-icon {
   opacity: 1;
   filter: drop-shadow(0 0 6px #5fd8c8);
+}
+
+app-dice-roller {
+  position: fixed;
+  bottom: 100px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }

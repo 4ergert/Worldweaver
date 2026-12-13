@@ -76,200 +76,197 @@
 @if (room(); as currentRoom) {
 @if (currentRoom.role === 'player') {
 <div class="player-app">
-  <div class="tab-content" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+  <div class="tab-content" [class.map-tab]="tab() === 'map'" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
     @switch (tab()) {
-    @case ('character') {
-    <header class="header-panel">
-      <div class="header-text">
-        <h1 class="header-name">{{ character()?.name || 'Dein Charakter' }}</h1>
-        <p class="header-sub">
-          @if (character(); as current) {
-          {{ current.species }} · {{ current.characterClass }}
-          } @else {
-          Noch kein Charakter erstellt
-          }
-        </p>
-      </div>
-      @if (character(); as current) {
-      <div class="header-level" aria-label="Stufe {{ current.level }}">
-        <small>Stufe</small>
-        <b>{{ current.level }}</b>
-      </div>
-      }
-    </header>
-    <div class="vitals">
-      <app-profile-avatar />
-      <div class="vitals-bars">
-        <app-resource-bar
-          label="Lebenspunkte"
-          color="red"
-          [current]="character()?.hpCurrent ?? null"
-          [max]="character()?.hpMax ?? null"
-        />
-        <app-resource-bar label="Energie / Mana" color="blue" [current]="100" [max]="100" />
-      </div>
-    </div>
-
-    <section class="attributes-panel" aria-labelledby="attributes-title">
-      <h2 id="attributes-title">Attribute</h2>
-      <dl class="attributes">
-        <div>
-          <dt>Stärke</dt>
-          <dd>{{ character()?.strength ?? '–' }}</dd>
+      @case ('character') {
+      <header class="header-panel">
+        <div class="header-text">
+          <h1 class="header-name">{{ character()?.name || 'Dein Charakter' }}</h1>
+          <p class="header-sub">
+            @if (character(); as current) {
+            {{ current.species }} · {{ current.characterClass }}
+            } @else {
+            Noch kein Charakter erstellt
+            }
+          </p>
         </div>
-        <div>
-          <dt>Geschicklichkeit</dt>
-          <dd>{{ character()?.dexterity ?? '–' }}</dd>
+        @if (character(); as current) {
+        <div class="header-level" aria-label="Stufe {{ current.level }}">
+          <small>Stufe</small>
+          <b>{{ current.level }}</b>
         </div>
-        <div>
-          <dt>Konstitution</dt>
-          <dd>{{ character()?.constitution ?? '–' }}</dd>
-        </div>
-        <div>
-          <dt>Intelligenz</dt>
-          <dd>{{ character()?.intelligence ?? '–' }}</dd>
-        </div>
-        <div>
-          <dt>Weisheit</dt>
-          <dd>{{ character()?.wisdom ?? '–' }}</dd>
-        </div>
-        <div>
-          <dt>Charisma</dt>
-          <dd>{{ character()?.charisma ?? '–' }}</dd>
-        </div>
-      </dl>
-    </section>
-
-
-    }
-    @case ('inventory') {
-    <h1>Inventar</h1>
-    @if (character()) {
-    <app-inventory [roomCode]="currentRoom.code" />
-    } @else {
-    <p>Erstelle einen Charakter, um dein Inventar zu nutzen.</p>
-    }
-    }
-    @case ('quests') {
-    <app-quest-journal [roomCode]="currentRoom.code" mode="view" />
-    }
-    @case ('dice') {
-    <h1>Würfeln</h1>
-    <app-dice-roller [roomCode]="currentRoom.code" mode="player" />
-    }
-    @case ('combat') {
-    <h1>Kampf</h1>
-    <p class="placeholder-notice">Der Kampfbereich folgt noch.</p>
-    }
-    @case ('map') {
-    <h1>Karte</h1>
-    <app-world-display [roomCode]="currentRoom.code" />
-    }
-    @case ('skills') {
-    <h1>Fähigkeiten</h1>
-    <p class="placeholder-notice">Fähigkeiten folgen noch.</p>
-    }
-    @case ('notes') {
-    <h1>Notizen</h1>
-    @if (character()) {
-    <app-character-notes [roomCode]="currentRoom.code" />
-    } @else {
-    <p>Erstelle einen Charakter, um Notizen zu schreiben.</p>
-    }
-    }
-    @case ('menu') {
-    <h1>Menü</h1>
-    <ng-container [ngTemplateOutlet]="groupPanel" />
-    <div class="panel">
-      <h2>Konto</h2>
-      <a class="button-link" routerLink="/start">Zur Startübersicht</a>
-      @if (auth.user(); as user) {
-      @if (!user.is_anonymous) {
-      <p>Angemeldet als {{ user.email }}</p>
-      <button type="button" (click)="signOut()">Abmelden</button>
-      }
-      }
-      @if (signOutError()) {
-      <p class="error" role="alert">{{ signOutError() }}</p>
-      }
-      @if (fullscreen.supported) {
-      <button type="button" (click)="fullscreen.toggle()">
-        {{ fullscreen.active() ? 'Vollbild beenden' : 'Vollbild' }}
-      </button>
-      }
-    </div>
-    <div class="panel">
-      <h2>Charakter für {{ currentRoom.name }}</h2>
-      <p>Nur du und die Spielleitung können diese Angaben sehen.</p>
-      @if (characterLoading()) {
-      <p role="status">Charakter wird geladen …</p>
-      } @else if (characterError() && !characterEditing()) {
-      <p class="error" role="alert">{{ characterError() }}</p>
-      <button type="button" (click)="loadCharacter(currentRoom.code)">Erneut laden</button>
-      } @else if (characterEditing()) {
-      <form [formGroup]="characterForm" (ngSubmit)="saveCharacter()">
-        <label for="character-name">Charaktername</label>
-        <input id="character-name" formControlName="name" maxlength="60" required [readOnly]="characterSaving()" />
-        <label for="character-species">Volk</label>
-        <select id="character-species" formControlName="species" required
-          [attr.disabled]="characterSaving() ? '' : null">
-          <option value="">Bitte auswählen</option>
-          @for (species of speciesOptions; track species) {
-          <option [value]="species">{{ species }}</option>
-          }
-        </select>
-        <label for="character-class">Klasse</label>
-        <select id="character-class" formControlName="characterClass" required
-          [attr.disabled]="characterSaving() ? '' : null">
-          <option value="">Bitte auswählen</option>
-          @for (characterClass of classOptions; track characterClass) {
-          <option [value]="characterClass">{{ characterClass }}</option>
-          }
-        </select>
-        <p>Alle folgenden Werte sind optional. Attribute: 0–100; maximale Lebenspunkte: 1–100.</p>
-        <label for="hp-current">Aktuelle Lebenspunkte</label>
-        <input id="hp-current" type="number" formControlName="hpCurrent" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="hp-max">Maximale Lebenspunkte</label>
-        <input id="hp-max" type="number" formControlName="hpMax" min="1" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="strength">Stärke</label>
-        <input id="strength" type="number" formControlName="strength" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="dexterity">Geschicklichkeit</label>
-        <input id="dexterity" type="number" formControlName="dexterity" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="constitution">Konstitution</label>
-        <input id="constitution" type="number" formControlName="constitution" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="intelligence">Intelligenz</label>
-        <input id="intelligence" type="number" formControlName="intelligence" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="wisdom">Weisheit</label>
-        <input id="wisdom" type="number" formControlName="wisdom" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        <label for="charisma">Charisma</label>
-        <input id="charisma" type="number" formControlName="charisma" min="0" max="100" step="1"
-          [readOnly]="characterSaving()" />
-        @if (characterError()) {
-        <p class="error" role="alert">{{ characterError() }}</p>
         }
-        <button type="submit" [disabled]="characterSaving()">Charakter speichern</button>
-        <button type="button" (click)="characterEditing.set(false); characterError.set('')"
-          [disabled]="characterSaving()">
-          Abbrechen
-        </button>
-      </form>
+      </header>
+      <div class="vitals">
+        <app-profile-avatar />
+        <div class="vitals-bars">
+          <app-resource-bar
+            label="Lebenspunkte"
+            color="red"
+            [current]="character()?.hpCurrent ?? null"
+            [max]="character()?.hpMax ?? null"
+          />
+          <app-resource-bar label="Energie / Mana" color="blue" [current]="100" [max]="100" />
+        </div>
+      </div>
+
+      <section class="attributes-panel" aria-labelledby="attributes-title">
+        <h2 id="attributes-title">Attribute</h2>
+        <dl class="attributes">
+          <div>
+            <dt>Stärke</dt>
+            <dd>{{ character()?.strength ?? '–' }}</dd>
+          </div>
+          <div>
+            <dt>Geschicklichkeit</dt>
+            <dd>{{ character()?.dexterity ?? '–' }}</dd>
+          </div>
+          <div>
+            <dt>Konstitution</dt>
+            <dd>{{ character()?.constitution ?? '–' }}</dd>
+          </div>
+          <div>
+            <dt>Intelligenz</dt>
+            <dd>{{ character()?.intelligence ?? '–' }}</dd>
+          </div>
+          <div>
+            <dt>Weisheit</dt>
+            <dd>{{ character()?.wisdom ?? '–' }}</dd>
+          </div>
+          <div>
+            <dt>Charisma</dt>
+            <dd>{{ character()?.charisma ?? '–' }}</dd>
+          </div>
+        </dl>
+      </section>
+      }
+      @case ('inventory') {
+      <h1>Inventar</h1>
+      @if (character()) {
+        <app-inventory [roomCode]="currentRoom.code" />
+        } @else {
+        <p>Erstelle einen Charakter, um dein Inventar zu nutzen.</p>
+        }
+      }
+      @case ('dice') {
+      <!-- <h1>Würfeln</h1> -->
+      <app-dice-roller [roomCode]="currentRoom.code" mode="player" />
+      }
+      @case ('map') {
+      <app-world-display [roomCode]="currentRoom.code" />
+      }
+      @case ('quests') {
+      <app-quest-journal [roomCode]="currentRoom.code" mode="view" />
+      }
+      @case ('combat') {
+      <h1>Kampf</h1>
+      <p class="placeholder-notice">Der Kampfbereich folgt noch.</p>
+      }
+      @case ('skills') {
+      <h1>Fähigkeiten</h1>
+      <p class="placeholder-notice">Fähigkeiten folgen noch.</p>
+      }
+      @case ('notes') {
+      <h1>Notizen</h1>
+      @if (character()) {
+      <app-character-notes [roomCode]="currentRoom.code" />
       } @else {
-      @if (!character()) {
-      <p>Für diese Gruppe hast du noch keinen Charakter erstellt.</p>
+      <p>Erstelle einen Charakter, um Notizen zu schreiben.</p>
       }
-      <button type="button" (click)="editCharacter()">
-        {{ character() ? 'Charakter bearbeiten' : 'Charakter erstellen' }}
-      </button>
       }
-    </div>
-    }
+      @case ('menu') {
+      <h1>Menü</h1>
+      <ng-container [ngTemplateOutlet]="groupPanel" />
+      <div class="panel">
+        <h2>Konto</h2>
+        <a class="button-link" routerLink="/start">Zur Startübersicht</a>
+        @if (auth.user(); as user) {
+        @if (!user.is_anonymous) {
+        <p>Angemeldet als {{ user.email }}</p>
+        <button type="button" (click)="signOut()">Abmelden</button>
+        }
+        }
+        @if (signOutError()) {
+        <p class="error" role="alert">{{ signOutError() }}</p>
+        }
+        @if (fullscreen.supported) {
+        <button type="button" (click)="fullscreen.toggle()">
+          {{ fullscreen.active() ? 'Vollbild beenden' : 'Vollbild' }}
+        </button>
+        }
+      </div>
+      <div class="panel">
+        <h2>Charakter für {{ currentRoom.name }}</h2>
+        <p>Nur du und die Spielleitung können diese Angaben sehen.</p>
+        @if (characterLoading()) {
+        <p role="status">Charakter wird geladen …</p>
+        } @else if (characterError() && !characterEditing()) {
+        <p class="error" role="alert">{{ characterError() }}</p>
+        <button type="button" (click)="loadCharacter(currentRoom.code)">Erneut laden</button>
+        } @else if (characterEditing()) {
+        <form [formGroup]="characterForm" (ngSubmit)="saveCharacter()">
+          <label for="character-name">Charaktername</label>
+          <input id="character-name" formControlName="name" maxlength="60" required [readOnly]="characterSaving()" />
+          <label for="character-species">Volk</label>
+          <select id="character-species" formControlName="species" required
+            [attr.disabled]="characterSaving() ? '' : null">
+            <option value="">Bitte auswählen</option>
+            @for (species of speciesOptions; track species) {
+            <option [value]="species">{{ species }}</option>
+            }
+          </select>
+          <label for="character-class">Klasse</label>
+          <select id="character-class" formControlName="characterClass" required
+            [attr.disabled]="characterSaving() ? '' : null">
+            <option value="">Bitte auswählen</option>
+            @for (characterClass of classOptions; track characterClass) {
+            <option [value]="characterClass">{{ characterClass }}</option>
+            }
+          </select>
+          <p>Alle folgenden Werte sind optional. Attribute: 0–100; maximale Lebenspunkte: 1–100.</p>
+          <label for="hp-current">Aktuelle Lebenspunkte</label>
+          <input id="hp-current" type="number" formControlName="hpCurrent" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="hp-max">Maximale Lebenspunkte</label>
+          <input id="hp-max" type="number" formControlName="hpMax" min="1" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="strength">Stärke</label>
+          <input id="strength" type="number" formControlName="strength" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="dexterity">Geschicklichkeit</label>
+          <input id="dexterity" type="number" formControlName="dexterity" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="constitution">Konstitution</label>
+          <input id="constitution" type="number" formControlName="constitution" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="intelligence">Intelligenz</label>
+          <input id="intelligence" type="number" formControlName="intelligence" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="wisdom">Weisheit</label>
+          <input id="wisdom" type="number" formControlName="wisdom" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          <label for="charisma">Charisma</label>
+          <input id="charisma" type="number" formControlName="charisma" min="0" max="100" step="1"
+            [readOnly]="characterSaving()" />
+          @if (characterError()) {
+          <p class="error" role="alert">{{ characterError() }}</p>
+          }
+          <button type="submit" [disabled]="characterSaving()">Charakter speichern</button>
+          <button type="button" (click)="characterEditing.set(false); characterError.set('')"
+            [disabled]="characterSaving()">
+            Abbrechen
+          </button>
+        </form>
+        } @else {
+        @if (!character()) {
+        <p>Für diese Gruppe hast du noch keinen Charakter erstellt.</p>
+        }
+        <button type="button" (click)="editCharacter()">
+          {{ character() ? 'Charakter bearbeiten' : 'Charakter erstellen' }}
+        </button>
+        }
+      </div>
+      }
     }
   </div>
 

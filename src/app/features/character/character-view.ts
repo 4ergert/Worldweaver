@@ -37,10 +37,10 @@ function statControl(min = 0): FormControl<number | null> {
 const PLAYER_TABS = [
   { id: 'character', label: 'Charakter' },
   { id: 'inventory', label: 'Inventar' },
-  { id: 'quests', label: 'Questlog' },
   { id: 'dice', label: 'Würfeln' },
-  { id: 'combat', label: 'Kampf' },
   { id: 'map', label: 'Karte' },
+  { id: 'quests', label: 'Questlog' },
+  { id: 'combat', label: 'Kampf' },
   { id: 'skills', label: 'Fähigkeiten' },
   { id: 'notes', label: 'Notizen' },
   { id: 'menu', label: 'Menü' },

@@ -6,6 +6,19 @@
   position: relative;
 }
 
+// Im Rahmen füllt die Oberfläche die ganze Kartenfläche; Figuren liegen in Prozent darauf
+.map-surface.fill {
+  position: absolute;
+  inset: 0;
+
+  > img {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    object-fit: fill;
+  }
+}
+
 img {
   display: block;
   width: 100%;

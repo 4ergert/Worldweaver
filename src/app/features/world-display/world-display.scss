@@ -4,6 +4,59 @@
 
 .embedded {
   margin-top: 0;
+  // Die Karte nimmt die Bildschirmhöhe ein, abzüglich Tab-Leiste, Umschalter und Abständen
+  --map-height: max(20rem, calc(100dvh - 9.4rem - env(safe-area-inset-bottom)));
+}
+
+// Im Rahmen füllt die Waldkarte die ganze Fläche; Marker und Nebel liegen in Prozent darauf
+.forest-map-visual.fill {
+  position: absolute;
+  inset: 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    object-fit: fill;
+  }
+
+  .forest-fog {
+    border-radius: 0;
+  }
+}
+
+.map-toggle {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.55rem;
+}
+
+.segments {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #49433a;
+  border-radius: 0.5rem;
+  background: #0b1113d9;
+
+  button {
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: #aebdb4;
+  }
+
+  button[aria-pressed='true'] {
+    background: #1d2a2c;
+    box-shadow: inset 0 -2px 0 #b9c7bf;
+    color: #fff3d2;
+  }
 }
 
 select {

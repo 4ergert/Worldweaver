@@ -1,32 +1,36 @@
-<p>
-  Figuren mit Maus oder Finger ziehen; mit den Pfeiltasten bewegen, mit Umschalt in größeren
-  Schritten.
-</p>
-@if (connection() === 'connecting') {
-  <p role="status">Figuren werden verbunden …</p>
+@if (!framed()) {
+  <p>
+    Figuren mit Maus oder Finger ziehen; mit den Pfeiltasten bewegen, mit Umschalt in größeren
+    Schritten.
+  </p>
 }
-@if (connection() === 'disconnected') {
-  <p role="status">Figurenänderungen werden nicht automatisch aktualisiert.</p>
-  <button type="button" (click)="retry()">Figuren erneut verbinden</button>
-}
-@if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-  @if (connection() !== 'disconnected') {
-    <button type="button" (click)="retry()">Figuren erneut laden</button>
+<ng-template #statusTpl>
+  @if (connection() === 'connecting') {
+    <p role="status">Figuren werden verbunden …</p>
   }
-}
-@if (hasNpcs(map()) && npcConnection() === 'disconnected') {
-  <p role="status">NSC-Änderungen werden nicht automatisch aktualisiert.</p>
-  <button type="button" (click)="retry()">NSC erneut verbinden</button>
-}
-@if (npcError()) {
-  <p class="error" role="alert">{{ npcError() }}</p>
-  @if (npcConnection() !== 'disconnected') {
-    <button type="button" (click)="retry()">NSC erneut laden</button>
+  @if (connection() === 'disconnected') {
+    <p role="status">Figurenänderungen werden nicht automatisch aktualisiert.</p>
+    <button type="button" (click)="retry()">Figuren erneut verbinden</button>
   }
-}
-<figure class="map">
-  <div class="map-surface" #surface>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (connection() !== 'disconnected') {
+      <button type="button" (click)="retry()">Figuren erneut laden</button>
+    }
+  }
+  @if (hasNpcs(map()) && npcConnection() === 'disconnected') {
+    <p role="status">NSC-Änderungen werden nicht automatisch aktualisiert.</p>
+    <button type="button" (click)="retry()">NSC erneut verbinden</button>
+  }
+  @if (npcError()) {
+    <p class="error" role="alert">{{ npcError() }}</p>
+    @if (npcConnection() !== 'disconnected') {
+      <button type="button" (click)="retry()">NSC erneut laden</button>
+    }
+  }
+</ng-template>
+<ng-template #surfaceTpl>
+  <div class="map-surface" [class.fill]="framed()" #surface>
     <img [src]="mapImage().src" [alt]="mapImage().alt" />
     @if (map() === 'glow_mushrooms') {
       @if (!mushrooms()?.thirdVisible()) {
@@ -97,8 +101,20 @@
       </button>
     }
   </div>
-  <figcaption>{{ mapImage().caption }}</figcaption>
-</figure>
+</ng-template>
+@if (framed()) {
+  <app-map-frame [focusX]="focus().x" [focusY]="focus().y" [place]="place()">
+    <ng-container *ngTemplateOutlet="surfaceTpl" />
+  </app-map-frame>
+  <ng-content />
+  <ng-container *ngTemplateOutlet="statusTpl" />
+} @else {
+  <ng-container *ngTemplateOutlet="statusTpl" />
+  <figure class="map">
+    <ng-container *ngTemplateOutlet="surfaceTpl" />
+    <figcaption>{{ mapImage().caption }}</figcaption>
+  </figure>
+}
 @if (map() === 'forest_fork') {
   <app-forest-fork [roomCode]="room().code" [roomId]="roomId()" mode="map" />
 }

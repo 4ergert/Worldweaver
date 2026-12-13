@@ -142,6 +142,37 @@ describe('Weltkarte', () => {
     expect(fixture.nativeElement.querySelector('app-dice-roller')).toBeNull();
   });
 
+  it('zeigt eingebettet die Karte im Rahmen mit Ortsplakette und Umschalter, ohne Beschreibungstexte', async () => {
+    worlds.load.mockResolvedValue({ ...firstWorld, campaignScene: 'forest_fork', sharedMapView: 'region' });
+    const fixture = TestBed.createComponent(WorldDisplay);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-map-frame')).not.toBeNull();
+    });
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.place')?.textContent).toContain('Weggabelung');
+    expect(element.querySelector('.description')).toBeNull();
+    expect(element.querySelector('h2')).toBeNull();
+    expect(element.querySelector('.waypoints')).toBeNull();
+    expect(element.querySelector('app-map-frame .map-marker')).not.toBeNull();
+
+    const [forest, scene] = Array.from(element.querySelectorAll<HTMLButtonElement>('.segments button'));
+    expect(forest.getAttribute('aria-pressed')).toBe('true');
+    scene.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('app-token-map app-map-frame')).not.toBeNull();
+    });
+    expect(element.querySelector('app-token-map .segments')).not.toBeNull();
+    const pressed = Array.from(element.querySelectorAll<HTMLButtonElement>('.segments button')).map((button) =>
+      button.getAttribute('aria-pressed'),
+    );
+    expect(pressed).toEqual(['false', 'true']);
+  });
+
   it('verdeckt auch auf dem DM-Tablet unentdeckte Orte und aktualisiert den Nebel live', async () => {
     let update: (() => void) | undefined;
     rooms.listRooms.mockImplementation(async (role: string) =>

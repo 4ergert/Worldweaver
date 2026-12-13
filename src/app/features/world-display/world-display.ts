@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,6 +17,7 @@ import { ParticipantConnection, ParticipantsService } from '../../core/rooms/par
 import { CampaignScene, GameWorld, WorldService } from '../../core/world/world.service';
 import { TokenMapView } from './token-map/token-map';
 import { CampaignFinaleView } from './campaign-finale/campaign-finale';
+import { MapFrame } from './map-frame/map-frame';
 import { DiceRoller } from '../character/dice/dice-roller';
 
 const locationNames: Record<Exclude<CampaignScene, 'tavern' | 'campaign_ending'>, string> = {
@@ -40,7 +42,7 @@ const sceneMaps: Partial<Record<CampaignScene, TokenMap>> = {
 
 @Component({
   selector: 'app-world-display',
-  imports: [TokenMapView, CampaignFinaleView, DiceRoller],
+  imports: [TokenMapView, CampaignFinaleView, DiceRoller, MapFrame, NgTemplateOutlet],
   templateUrl: './world-display.html',
   styleUrl: './world-display.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +94,14 @@ export class WorldDisplay implements OnDestroy {
 
   protected toggleSceneMap(): void {
     this.mapView.update((view) => (view === 'detail' ? 'region' : 'detail'));
+  }
+
+  protected setMapView(view: 'region' | 'detail'): void {
+    this.mapView.set(view);
+  }
+
+  protected sceneLabel(scene: CampaignScene): string {
+    return scene === 'baba_yaga_hut' ? 'Innenraum' : 'Szenenkarte';
   }
 
   constructor() {

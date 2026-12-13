@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +19,7 @@ import { NpcTokensService } from '../../../core/world/npc-tokens.service';
 import { ParticipantConnection } from '../../../core/rooms/participants.service';
 import { ForestForkView } from '../forest-fork/forest-fork';
 import { GlowMushroomsView } from '../glow-mushrooms/glow-mushrooms';
+import { MapFrame } from '../map-frame/map-frame';
 import { OwlBridgeView } from '../owl-bridge/owl-bridge';
 
 interface DisplayToken {
@@ -68,7 +70,7 @@ const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }>
 
 @Component({
   selector: 'app-token-map',
-  imports: [ForestForkView, GlowMushroomsView, OwlBridgeView],
+  imports: [ForestForkView, GlowMushroomsView, OwlBridgeView, MapFrame, NgTemplateOutlet],
   templateUrl: './token-map.html',
   styleUrl: './token-map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,12 +80,18 @@ export class TokenMapView implements OnDestroy {
   readonly roomId = input.required<string>();
   readonly userId = input.required<string>();
   readonly map = input.required<TokenMap>();
+  /** Karte hinter dem Schieferrahmen; projizierter Inhalt erscheint direkt unter der Karte. */
+  readonly framed = input(false);
+  /** Name des aktuellen Ortes für die Plakette im Rahmen-Modus. */
+  readonly place = input('');
 
   private readonly service = inject(MapTokensService);
   private readonly npcs = inject(NpcTokensService);
   private version = 0;
   private request = 0;
   private npcRequest = 0;
+  private focused = false;
+  protected readonly focus = signal({ x: 50, y: 50 });
   private stopWatching?: () => void;
   private stopWatchingNpcs?: () => void;
   private drag?: { pointerId: number; token: DisplayToken };
@@ -138,6 +146,8 @@ export class TokenMapView implements OnDestroy {
 
   private async connect(roomId: string, map: TokenMap, version: number): Promise<void> {
     this.playerTokens.set([]);
+    this.focused = false;
+    this.focus.set({ x: 50, y: 50 });
     this.error.set('');
     this.saving.set(false);
     this.connection.set('connecting');
@@ -174,6 +184,14 @@ export class TokenMapView implements OnDestroy {
           y: token.y,
         })),
       );
+      // Die Karte zentriert sich einmal auf die eigene Figur und springt danach nicht mehr mit
+      if (!this.focused) {
+        const own = tokens.find((token) => token.userId === this.userId());
+        if (own) {
+          this.focus.set({ x: own.x, y: own.y });
+          this.focused = true;
+        }
+      }
       this.error.set('');
     } catch (error) {
       if (version !== this.version || request !== this.request) return;
