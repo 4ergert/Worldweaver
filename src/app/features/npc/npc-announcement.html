@@ -1,5 +1,5 @@
 @if (visible(); as announcement) {
-  <aside class="box" [class.gift]="announcement.kind === 'gift'" role="status" aria-live="polite">
+  <aside class="box" [class.gift]="announcement.kind === 'gift'" [class.scene]="announcement.kind === 'scene'" role="status" aria-live="polite">
     <h2>{{ announcement.title }}</h2>
     @if (announcement.question) {
       <p class="question">„{{ announcement.question }}“</p>

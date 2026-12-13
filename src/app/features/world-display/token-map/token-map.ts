@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   OnDestroy,
@@ -15,6 +16,7 @@ import {
 import { forestPaths } from '../../../core/campaign/forest-fork.service';
 import { glowMushroomPositions, GlowMushroomId } from '../../../core/campaign/glow-mushrooms.service';
 import { TableService } from '../../../core/table/table.service';
+import { SceneZonesService } from '../../../core/scene/scene-zones.service';
 import { GameRoom } from '../../../core/rooms/game-room.service';
 import { MapTokensService, TokenMap } from '../../../core/world/map-tokens.service';
 import { NpcTokensService } from '../../../core/world/npc-tokens.service';
@@ -32,7 +34,7 @@ interface DisplayToken {
   y: number;
 }
 
-const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }> = {
+export const mapImages: Record<TokenMap, { src: string; alt: string; caption: string }> = {
   tavern: {
     src: 'maps/taverne-2-5d.png',
     alt: 'Düstere Taverne in isometrischer Ansicht mit Kamin, Tresen und leuchtender Rune an der Eingangstür',
@@ -95,9 +97,14 @@ export class TokenMapView implements OnDestroy {
   readonly playerNeeded = output<void>();
   /** Ein NSC wurde angetippt (Spieler und Tisch; die Spielleitung bewegt NSC stattdessen). */
   readonly npcSelected = output<string>();
+  /** Private Rückmeldung zu einem Tipp auf die Karte (nur für dieses Gerät). */
+  readonly sceneMessage = output<string>();
 
   private readonly service = inject(MapTokensService);
   private readonly tableService = inject(TableService);
+  private readonly zones = inject(SceneZonesService);
+  private readonly surfaceElement = viewChild<ElementRef<HTMLElement>>('surface');
+  private tapping = false;
   private readonly npcs = inject(NpcTokensService);
   private version = 0;
   private request = 0;
@@ -278,6 +285,40 @@ export class TokenMapView implements OnDestroy {
   protected canMove(token: DisplayToken): boolean {
     if (this.table()) return token.kind === 'player' && this.tableMoves();
     return this.room().role === 'dm' || (token.kind === 'player' && token.id === this.userId());
+  }
+
+  // Ein kurzes Tippen auf die freie Karte; der Server entscheidet, ob dort eine (unsichtbare) Zone liegt
+  protected tapMap(event: MouseEvent): void {
+    if (this.table() || (event.target instanceof Element && event.target.closest('button'))) return;
+    void this.tapAt(event.clientX, event.clientY);
+  }
+
+  /** Meldet einen Tipp an die Szenenzonen; am Tisch ruft der Tisch ihn selbst auf. */
+  async tapAt(clientX: number, clientY: number): Promise<void> {
+    if (this.room().role === 'dm' || this.tapping) return;
+    const rect = this.surfaceElement()?.nativeElement.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    if (x < 0 || x > 100 || y < 0 || y > 100) return;
+    const version = this.version;
+    this.tapping = true;
+    try {
+      const result = await this.zones.tap(
+        this.room().code,
+        this.map(),
+        Math.round(x * 10) / 10,
+        Math.round(y * 10) / 10,
+        this.table() ? this.activePlayer() : null,
+      );
+      if (version !== this.version) return;
+      if (result.result === 'need_player') this.playerNeeded.emit();
+      else if (result.result !== 'ok' && result.message) this.sceneMessage.emit(result.message);
+    } catch (error) {
+      console.error('Tippen auf die Karte fehlgeschlagen:', error);
+    } finally {
+      this.tapping = false;
+    }
   }
 
   protected canSelect(token: DisplayToken): boolean {

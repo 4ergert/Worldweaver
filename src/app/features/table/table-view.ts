@@ -35,6 +35,9 @@ type Tab = 'map' | 'quests' | 'combat' | 'menu';
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const FADE_MS = 450;
+// Ein Tippen darf kaum wandern und nicht lange dauern, sonst ist es Verschieben
+const TAP_SLOP = 10;
+const TAP_MS = 500;
 
 const tabs: readonly { id: Tab; label: string }[] = [
   { id: 'map', label: 'Karte' },
@@ -102,6 +105,7 @@ export class TableView implements OnDestroy {
     return world ? currentLocation(world.campaignScene, world.startLocation) : '';
   });
   protected readonly fork = viewChild(ForestForkView);
+  private readonly tokenMap = viewChild(TokenMapView);
   protected readonly bridge = viewChild(OwlBridgeView);
   protected readonly finale = viewChild(CampaignFinaleView);
   protected readonly notices = computed<TableNotice[]>(() => {
@@ -138,6 +142,7 @@ export class TableView implements OnDestroy {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinch?: { distance: number; zoom: number };
   private panning = false;
+  private tap?: { id: number; x: number; y: number; at: number };
   private destroyed = false;
 
   constructor() {
@@ -324,13 +329,13 @@ export class TableView implements OnDestroy {
   }
 
   protected needPlayer(): void {
-    this.showToast('Tippe zuerst eine Figur an, die den Pilz bekommt.');
+    this.showToast('Tippe zuerst eine Figur an.');
   }
 
-  private showToast(text: string): void {
+  protected showToast(text: string): void {
     this.toast.set(text);
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(''), 4000);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 5000);
   }
 
   protected dismiss(key: string): void {
@@ -384,8 +389,10 @@ export class TableView implements OnDestroy {
     if (this.pointers.size === 2) {
       this.pinch = { distance: this.pointerDistance(), zoom: this.zoomValue };
       this.panning = false;
+      this.tap = undefined;
     } else if (this.pointers.size === 1) {
       this.panning = true;
+      this.tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: Date.now() };
     }
   }
 
@@ -395,6 +402,7 @@ export class TableView implements OnDestroy {
     if (!previous || !view) return;
     const next = { x: event.clientX, y: event.clientY };
     this.pointers.set(event.pointerId, next);
+    if (this.tap && Math.hypot(next.x - this.tap.x, next.y - this.tap.y) > TAP_SLOP) this.tap = undefined;
     if (this.pointers.size === 2 && this.pinch) {
       const [a, b] = [...this.pointers.values()];
       const rect = view.getBoundingClientRect();
@@ -410,9 +418,20 @@ export class TableView implements OnDestroy {
   }
 
   protected onPointerEnd(event: PointerEvent): void {
+    const tap = this.tap;
+    this.tap = undefined;
     this.pointers.delete(event.pointerId);
     this.pinch = undefined;
     this.panning = this.pointers.size === 1;
+    // Ein kurzes Tippen ohne Wischen auf der freien Karte geht an die (unsichtbaren) Szenenzonen
+    if (
+      event.type === 'pointerup' &&
+      tap?.id === event.pointerId &&
+      Date.now() - tap.at < TAP_MS &&
+      !(event.target instanceof Element && event.target.closest('button'))
+    ) {
+      void this.tokenMap()?.tapAt(event.clientX, event.clientY);
+    }
   }
 
   private pointerDistance(): number {

@@ -82,6 +82,7 @@
             [framed]="true"
             [place]="place"
             (npcSelected)="npcKey.set($event)"
+            (sceneMessage)="showToast($event)"
           >
             <ng-container *ngTemplateOutlet="mapToggle" />
           </app-token-map>
@@ -142,6 +143,7 @@
             [userId]="currentUserId()"
             [map]="detailMap"
             (npcSelected)="npcKey.set($event)"
+            (sceneMessage)="showToast($event)"
           />
         }
       } @else {
@@ -172,6 +174,9 @@
       }
     }
     @if (room(); as activeRoom) {
+      @if (toast()) {
+        <p class="toast" role="status">{{ toast() }}</p>
+      }
       @if (npcKey(); as key) {
         <app-npc-card [roomCode]="activeRoom.code" [npcKey]="key" (closed)="npcKey.set(null)" />
       }

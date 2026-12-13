@@ -141,18 +141,18 @@
               <p class="question">
                 {{ gift.name }}{{ gift.quantity > 1 ? ' × ' + gift.quantity : '' }}
                 @if (gift.given) {
-                  <span class="tag">übergeben</span>
+                  <span class="tag">schon übergeben</span>
                 }
               </p>
               <div class="actions">
+                <button
+                  type="button"
+                  (click)="give(gift.id)"
+                  [disabled]="busy() || !players().length"
+                >
+                  {{ gift.given ? 'Erneut übergeben' : 'Übergeben' }}
+                </button>
                 @if (!gift.given) {
-                  <button
-                    type="button"
-                    (click)="give(gift.id)"
-                    [disabled]="busy() || !players().length"
-                  >
-                    Übergeben
-                  </button>
                   <button
                     type="button"
                     (click)="editGift(gift.id, gift.name, gift.quantity)"

@@ -14,6 +14,23 @@
   inset: 0;
 }
 
+.toast {
+  position: fixed;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 20;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid #d3b47f;
+  border-radius: 2rem;
+  background: #101315f2;
+  color: #f3eadc;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .map-toggle {
   display: flex;
   justify-content: center;

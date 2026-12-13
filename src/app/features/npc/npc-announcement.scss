@@ -33,6 +33,13 @@
   border-color: #9ac890;
 }
 
+.box.scene {
+  border-color: #f0b35f;
+  box-shadow:
+    0 10px 30px #000d,
+    0 0 2rem #f0b35f55;
+}
+
 @keyframes rise {
   from {
     opacity: 0;

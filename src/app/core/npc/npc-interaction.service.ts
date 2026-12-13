@@ -36,8 +36,9 @@ export interface NpcSummary {
 
 export interface NpcAnnouncement {
   id: string;
-  kind: 'answer' | 'gift';
-  npcKey: string;
+  kind: 'answer' | 'gift' | 'scene';
+  /** Fehlt bei Einblendungen aus Szenenzonen. */
+  npcKey?: string;
   title: string;
   question?: string;
   text: string;
@@ -109,14 +110,15 @@ export function parseNpcAnnouncement(value: unknown): NpcAnnouncement | null {
   if (value === null) return null;
   const message = 'Ungültige NSC-Einblendung vom Server.';
   const data = record(value, message);
-  if (data['kind'] !== 'answer' && data['kind'] !== 'gift') throw new Error(message);
+  if (data['kind'] !== 'answer' && data['kind'] !== 'gift' && data['kind'] !== 'scene')
+    throw new Error(message);
   const parsed: NpcAnnouncement = {
     id: uuid(data['id'], message),
     kind: data['kind'],
-    npcKey: text(data['npcKey'], 80, message),
     title: text(data['title'], 80, message),
     text: text(data['text'], 700, message),
   };
+  if (data['kind'] !== 'scene') parsed.npcKey = text(data['npcKey'], 80, message);
   if (data['question'] !== undefined) parsed.question = text(data['question'], 120, message);
   return parsed;
 }

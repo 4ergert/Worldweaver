@@ -64,6 +64,14 @@ export class WorldDisplay implements OnDestroy {
   protected readonly worldConnection = signal<ParticipantConnection>('connecting');
   protected readonly mapView = signal<'region' | 'detail'>('region');
   protected readonly npcKey = signal<string | null>(null);
+  protected readonly toast = signal('');
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  protected showToast(text: string): void {
+    this.toast.set(text);
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 5000);
+  }
   protected readonly waypoints = forestWaypointList;
 
   protected currentUserId(): string {
@@ -328,6 +336,7 @@ export class WorldDisplay implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.toastTimer);
     this.destroyed = true;
     this.groupsVersion++;
     this.clearSelection();

@@ -4,9 +4,11 @@ import { GlowMushroomsService } from '../../../core/campaign/glow-mushrooms.serv
 import { MapTokensService } from '../../../core/world/map-tokens.service';
 import { NpcTokensService } from '../../../core/world/npc-tokens.service';
 import { OwlBridgeService } from '../../../core/campaign/owl-bridge.service';
+import { SceneZonesService } from '../../../core/scene/scene-zones.service';
 import { TokenMapView } from './token-map';
 
 describe('Figuren auf der Karte', () => {
+  const zones = { tap: vi.fn() };
   const service = { load: vi.fn(), move: vi.fn(), watch: vi.fn() };
   const npcs = { load: vi.fn(), move: vi.fn(), watch: vi.fn() };
   const fork = { load: vi.fn(), watch: vi.fn(), select: vi.fn() };
@@ -20,6 +22,7 @@ describe('Figuren auf der Karte', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    zones.tap.mockResolvedValue({ result: 'none', message: null });
     service.load.mockResolvedValue(figures);
     service.move.mockResolvedValue(undefined);
     npcs.load.mockResolvedValue([]);
@@ -56,6 +59,7 @@ describe('Figuren auf der Karte', () => {
         { provide: ForestForkService, useValue: fork },
         { provide: OwlBridgeService, useValue: bridge },
         { provide: GlowMushroomsService, useValue: mushrooms },
+        { provide: SceneZonesService, useValue: zones },
       ],
     });
   });
@@ -209,6 +213,35 @@ describe('Figuren auf der Karte', () => {
     });
     (dmFixture.nativeElement.querySelectorAll('.token')[2] as HTMLButtonElement).click();
     expect(selected).toEqual(['mara']);
+  });
+
+  it('meldet Tipps auf die freie Karte in Prozent an die Zonen, aber nie für die Spielleitung', async () => {
+    zones.tap.mockResolvedValue({ result: 'missing', message: 'Dafür brauchst du die Laterne.' });
+    const messages: string[] = [];
+    const fixture = create();
+    fixture.componentInstance.sceneMessage.subscribe((text: string) => messages.push(text));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.token')).toHaveLength(2);
+    });
+    const surface = fixture.nativeElement.querySelector('.map-surface') as HTMLElement;
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({
+      left: 10, top: 20, width: 200, height: 100, right: 210, bottom: 120, x: 10, y: 20,
+      toJSON: () => ({}),
+    });
+    surface.click();
+    await fixture.componentInstance.tapAt(110, 70);
+    expect(zones.tap).toHaveBeenCalledWith(room.code, 'tavern', 50, 50, null);
+    expect(messages).toEqual(['Dafür brauchst du die Laterne.']);
+
+    zones.tap.mockClear();
+    await fixture.componentInstance.tapAt(5, 70);
+    expect(zones.tap).not.toHaveBeenCalled();
+    fixture.destroy();
+
+    const dmFixture = create('dm');
+    await dmFixture.componentInstance.tapAt(110, 70);
+    expect(zones.tap).not.toHaveBeenCalled();
   });
 
   it('zeigt sichtbare NSC und erlaubt nur der Spielleitung, sie zu bewegen', async () => {

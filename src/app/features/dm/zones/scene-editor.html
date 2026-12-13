@@ -1,0 +1,181 @@
+<div class="card">
+  <h2>Szenen-Editor · Zonen</h2>
+  <p>
+    Ziehe auf der Karte ein Rechteck auf, zum Beispiel über den Kamin im Bild. Spieler und Tisch
+    sehen die Zonen nie. Tippen sie auf die freie Karte, prüft der Server, ob dort eine Zone liegt,
+    ob ihre Figur nah genug steht und ob der Gegenstand im Inventar ist. Erst dann passiert etwas.
+  </p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  <label for="zone-map">Karte</label>
+  <select id="zone-map" (change)="selectMap(text($event))" [disabled]="busy()">
+    @for (item of maps; track item.id) {
+      <option [value]="item.id" [selected]="item.id === map()">{{ item.label }}</option>
+    }
+  </select>
+
+  <div
+    class="surface"
+    #surface
+    (pointerdown)="startCreate($event)"
+    (pointermove)="dragTo($event)"
+    (pointerup)="endDrag($event)"
+    (pointercancel)="cancelDrag($event)"
+  >
+    <img [src]="image().src" [alt]="image().alt" draggable="false" />
+    @for (zone of zones(); track zone.id ?? 'new') {
+      <div
+        class="zone"
+        [class.selected]="zone.id === draft()?.id"
+        [class.inactive]="!zone.active"
+        [style.left.%]="zone.x"
+        [style.top.%]="zone.y"
+        [style.width.%]="zone.w"
+        [style.height.%]="zone.h"
+        (pointerdown)="startEdit($event, zone, 'move')"
+        (pointermove)="dragTo($event)"
+        (pointerup)="endDrag($event)"
+        (pointercancel)="cancelDrag($event)"
+      >
+        <span class="label">{{ zone.name }}</span>
+        @if (zone.id === draft()?.id) {
+          <span
+            class="handle"
+            (pointerdown)="startEdit($event, zone, 'resize')"
+            (pointermove)="dragTo($event)"
+            (pointerup)="endDrag($event)"
+            (pointercancel)="cancelDrag($event)"
+          ></span>
+        }
+      </div>
+    }
+  </div>
+  <p class="hint">Neue Zone: auf der leeren Karte ziehen. Verschieben: Rechteck ziehen. Größe: Ecke unten rechts ziehen.</p>
+
+  @if (draft(); as zone) {
+    <form class="editor" (submit)="save(); $event.preventDefault()">
+      <h3>{{ zone.id ? 'Zone bearbeiten' : 'Neue Zone' }}</h3>
+      <label for="zone-name">Name (nur für dich)</label>
+      <input
+        id="zone-name"
+        type="text"
+        maxlength="40"
+        [value]="zone.name"
+        (input)="patch({ name: text($event) })"
+      />
+      <div class="grid">
+        <label>X (%)<input type="number" min="0" max="99" step="0.1" [value]="zone.x" (input)="patch({ x: number($event, zone.x) })" /></label>
+        <label>Y (%)<input type="number" min="0" max="99" step="0.1" [value]="zone.y" (input)="patch({ y: number($event, zone.y) })" /></label>
+        <label>Breite (%)<input type="number" min="1" max="100" step="0.1" [value]="zone.w" (input)="patch({ w: number($event, zone.w) })" /></label>
+        <label>Höhe (%)<input type="number" min="1" max="100" step="0.1" [value]="zone.h" (input)="patch({ h: number($event, zone.h) })" /></label>
+        <label>
+          Reichweite (%)
+          <input type="number" min="0" max="100" step="1" [value]="zone.radius" (input)="patch({ radius: number($event, zone.radius) })" />
+        </label>
+      </div>
+      <p class="hint">Reichweite: Wie weit die Figur höchstens von der Zone entfernt stehen darf, in Prozent der Kartenbreite.</p>
+      <label class="check">
+        <input type="checkbox" [checked]="zone.active" (change)="patch({ active: checked($event) })" />
+        Zone ist aktiv
+      </label>
+
+      <h3>Bedingungen</h3>
+      <label for="zone-item">Gegenstand im Inventar (Schlüssel oder Name, z. B. lantern)</label>
+      <input
+        id="zone-item"
+        type="text"
+        maxlength="80"
+        [value]="zone.requiresItem"
+        (input)="patch({ requiresItem: text($event) })"
+      />
+      <label for="zone-requires">Zustand muss gesetzt sein (optional, z. B. lantern_lit)</label>
+      <input
+        id="zone-requires"
+        type="text"
+        maxlength="40"
+        [value]="zone.requiresFlag"
+        (input)="patch({ requiresFlag: text($event) })"
+      />
+
+      <h3>Aktion</h3>
+      <label for="zone-sets">Zustand setzen (optional, z. B. lantern_lit)</label>
+      <input
+        id="zone-sets"
+        type="text"
+        maxlength="40"
+        [value]="zone.setsFlag"
+        (input)="patch({ setsFlag: text($event) })"
+      />
+      <p class="hint">Zustände bestehen aus a–z, 0–9 und _. Ist der Zustand schon gesetzt, löst die Zone nicht erneut aus.</p>
+      <label for="zone-success">Nachricht für alle bei Erfolg</label>
+      <textarea
+        id="zone-success"
+        rows="2"
+        maxlength="400"
+        [value]="zone.successText"
+        (input)="patch({ successText: text($event) })"
+      ></textarea>
+
+      <h3>Rückmeldungen nur für die tippende Person (leer = keine Meldung)</h3>
+      <label for="zone-missing">Gegenstand fehlt</label>
+      <textarea
+        id="zone-missing"
+        rows="2"
+        maxlength="400"
+        [value]="zone.missingText"
+        (input)="patch({ missingText: text($event) })"
+      ></textarea>
+      <label for="zone-far">Figur steht zu weit weg</label>
+      <textarea
+        id="zone-far"
+        rows="2"
+        maxlength="400"
+        [value]="zone.farText"
+        (input)="patch({ farText: text($event) })"
+      ></textarea>
+      <label for="zone-done">Schon erledigt</label>
+      <textarea
+        id="zone-done"
+        rows="2"
+        maxlength="400"
+        [value]="zone.doneText"
+        (input)="patch({ doneText: text($event) })"
+      ></textarea>
+
+      <div class="actions">
+        <button type="submit" [disabled]="busy() || !zone.name.trim() || !zone.successText.trim()">
+          Zone speichern
+        </button>
+        @if (zone.id) {
+          <button type="button" (click)="test()" [disabled]="busy()">Test: Zone auslösen</button>
+        }
+        <button type="button" (click)="remove()" [disabled]="busy()">
+          {{ zone.id ? 'Zone löschen' : 'Verwerfen' }}
+        </button>
+      </div>
+    </form>
+  } @else if (loading()) {
+    <p role="status">Zonen werden geladen …</p>
+  }
+
+  <h3>Zustände der Welt</h3>
+  @if (flags().length) {
+    <ul class="flags">
+      @for (item of flags(); track item.flag) {
+        <li>
+          <code>{{ item.flag }}</code>
+          <span class="tag" [class.on]="item.set">{{ item.set ? 'gesetzt' : 'nicht gesetzt' }}</span>
+          <button type="button" (click)="setFlag(item.flag, !item.set)" [disabled]="busy()">
+            {{ item.set ? 'Zurücksetzen' : 'Setzen' }}
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p>Noch keine Zustände.</p>
+  }
+</div>

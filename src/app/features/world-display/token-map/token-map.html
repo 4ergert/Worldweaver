@@ -30,7 +30,13 @@
   }
 </ng-template>
 <ng-template #surfaceTpl>
-  <div class="map-surface" [class.fill]="framed() || table()" [class.table]="table()" #surface>
+  <div
+    class="map-surface"
+    [class.fill]="framed() || table()"
+    [class.table]="table()"
+    (click)="tapMap($event)"
+    #surface
+  >
     <img [src]="mapImage().src" [alt]="mapImage().alt" />
     @if (map() === 'glow_mushrooms') {
       @if (!mushrooms()?.thirdVisible()) {
