@@ -1,0 +1,20 @@
+@if (visible(); as announcement) {
+  <aside class="box" [class.gift]="announcement.kind === 'gift'" role="status" aria-live="polite">
+    <h2>{{ announcement.title }}</h2>
+    @if (announcement.question) {
+      <p class="question">„{{ announcement.question }}“</p>
+    }
+    <p class="text">{{ announcement.text }}</p>
+    <div class="actions">
+      @if (mode() === 'dm') {
+        <button type="button" (click)="clearForAll()" [disabled]="clearing()">
+          Für alle ausblenden
+        </button>
+      }
+      <button type="button" (click)="dismiss()">Verstanden</button>
+    </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </aside>
+}

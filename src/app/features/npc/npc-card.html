@@ -1,0 +1,33 @@
+<div class="backdrop" (click)="closed.emit()" aria-hidden="true"></div>
+<section class="card" role="dialog" aria-modal="true" [attr.aria-label]="profile()?.name ?? 'NSC'">
+  <button type="button" class="close" aria-label="Schließen" (click)="closed.emit()">×</button>
+  @if (profile(); as npc) {
+    <h2>{{ npc.name }}</h2>
+    @if (npc.role) {
+      <p class="role">{{ npc.role }}</p>
+    }
+    @if (npc.description) {
+      <p class="description">{{ npc.description }}</p>
+    }
+    <h3>Fragen</h3>
+    @if (npc.topics.length) {
+      <ul>
+        @for (topic of npc.topics; track topic.id) {
+          <li>
+            <button type="button" (click)="ask(topic.id)" [disabled]="asking()">
+              {{ topic.question }}
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="hint">Die Antwort sehen alle in der Gruppe.</p>
+    } @else {
+      <p class="hint">Die Spielleitung hat noch keine Fragen freigegeben.</p>
+    }
+  } @else if (!error()) {
+    <p role="status">Wird geladen …</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</section>

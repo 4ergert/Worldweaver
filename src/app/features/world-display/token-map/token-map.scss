@@ -73,8 +73,13 @@ img {
   opacity: 1;
 }
 
-.token.movable:not(:disabled) {
+.token.movable:not(:disabled),
+.token.selectable:not(:disabled) {
   cursor: grab;
+}
+
+.token.selectable:not(.movable) {
+  cursor: pointer;
 }
 
 .token.movable:active {

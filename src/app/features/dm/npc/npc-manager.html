@@ -1,0 +1,210 @@
+<div class="card">
+  <h2>NSC sprechen und beschenken</h2>
+  <p>
+    Spieler und Tisch tippen einen sichtbaren NSC an und sehen seine Karte. Hier schreibst du die
+    Texte, gibst Fragen frei und übergibst Gegenstände. Antworten und Übergaben sehen alle.
+  </p>
+  <app-npc-announcement [roomCode]="roomCode()" mode="dm" />
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">NSC werden geladen …</p>
+  } @else {
+    <label for="npc-select">NSC</label>
+    <select
+      id="npc-select"
+      [disabled]="busy()"
+      (change)="select(value($event))"
+    >
+      @for (npc of npcs(); track npc.key) {
+        <option [value]="npc.key" [selected]="npc.key === selected()">
+          {{ npc.name }}{{ npc.role ? ' · ' + npc.role : '' }}
+        </option>
+      }
+    </select>
+
+    @if (profile(); as npc) {
+      <h3>Karte</h3>
+      <label for="npc-role">Rolle (höchstens 80 Zeichen)</label>
+      <input
+        id="npc-role"
+        type="text"
+        maxlength="80"
+        [value]="role()"
+        (input)="role.set(value($event))"
+      />
+      <label for="npc-description">Beschreibung (höchstens 600 Zeichen)</label>
+      <textarea
+        id="npc-description"
+        rows="4"
+        maxlength="600"
+        [value]="description()"
+        (input)="description.set(value($event))"
+      ></textarea>
+      <div class="actions">
+        <button type="button" (click)="saveProfile()" [disabled]="busy()">Karte speichern</button>
+      </div>
+
+      <h3>Fragen</h3>
+      @if (npc.topics.length) {
+        <ul>
+          @for (topic of npc.topics; track topic.id) {
+            <li>
+              <p class="question">{{ topic.question }}</p>
+              <p class="answer">{{ topic.answer }}</p>
+              <div class="actions">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="topic.released"
+                  (click)="setReleased(topic.id, !topic.released)"
+                  [disabled]="busy()"
+                >
+                  {{ topic.released ? 'Freigegeben · zurücknehmen' : 'Für Spieler freigeben' }}
+                </button>
+                <button
+                  type="button"
+                  (click)="editTopic(topic.id, topic.question, topic.answer ?? '', topic.released ?? false)"
+                  [disabled]="busy()"
+                >
+                  Bearbeiten
+                </button>
+                <button type="button" (click)="deleteTopic(topic.id)" [disabled]="busy()">
+                  Löschen
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Noch keine Fragen.</p>
+      }
+      @if (topicDraft(); as draft) {
+        <form class="editor" (submit)="saveTopic(); $event.preventDefault()">
+          <label for="topic-question">Frage der Spieler (höchstens 120 Zeichen)</label>
+          <input
+            id="topic-question"
+            type="text"
+            maxlength="120"
+            [value]="draft.question"
+            (input)="patchTopic({ question: value($event) })"
+          />
+          <label for="topic-answer">Antwort des NSC (höchstens 600 Zeichen)</label>
+          <textarea
+            id="topic-answer"
+            rows="4"
+            maxlength="600"
+            [value]="draft.answer"
+            (input)="patchTopic({ answer: value($event) })"
+          ></textarea>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="draft.released"
+              (change)="patchTopic({ released: checked($event) })"
+            />
+            Sofort für Spieler freigeben
+          </label>
+          <div class="actions">
+            <button type="submit" [disabled]="busy() || !draft.question.trim() || !draft.answer.trim()">
+              Frage speichern
+            </button>
+            <button type="button" (click)="topicDraft.set(null)">Abbrechen</button>
+          </div>
+        </form>
+      } @else {
+        <div class="actions">
+          <button type="button" (click)="newTopic()" [disabled]="busy()">Neue Frage</button>
+        </div>
+      }
+
+      <h3>Gegenstände</h3>
+      @if (players().length) {
+        <label for="gift-target">Übergeben an</label>
+        <select id="gift-target" (change)="target.set(value($event))">
+          @for (player of players(); track player.playerId) {
+            <option [value]="player.playerId" [selected]="player.playerId === target()">
+              {{ player.name }} ({{ player.playerName }})
+            </option>
+          }
+        </select>
+      } @else {
+        <p>Noch keine Spielfiguren in der Gruppe. Gegenstände lassen sich erst übergeben, wenn jemand einen Charakter erstellt hat.</p>
+      }
+      @if (npc.gifts.length) {
+        <ul>
+          @for (gift of npc.gifts; track gift.id) {
+            <li>
+              <p class="question">
+                {{ gift.name }}{{ gift.quantity > 1 ? ' × ' + gift.quantity : '' }}
+                @if (gift.given) {
+                  <span class="tag">übergeben</span>
+                }
+              </p>
+              <div class="actions">
+                @if (!gift.given) {
+                  <button
+                    type="button"
+                    (click)="give(gift.id)"
+                    [disabled]="busy() || !players().length"
+                  >
+                    Übergeben
+                  </button>
+                  <button
+                    type="button"
+                    (click)="editGift(gift.id, gift.name, gift.quantity)"
+                    [disabled]="busy()"
+                  >
+                    Bearbeiten
+                  </button>
+                }
+                <button type="button" (click)="deleteGift(gift.id)" [disabled]="busy()">
+                  Löschen
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Noch keine Gegenstände.</p>
+      }
+      @if (giftDraft(); as draft) {
+        <form class="editor" (submit)="saveGift(); $event.preventDefault()">
+          <label for="gift-name">Gegenstand (höchstens 80 Zeichen)</label>
+          <input
+            id="gift-name"
+            type="text"
+            maxlength="80"
+            [value]="draft.name"
+            (input)="patchGift({ name: value($event) })"
+          />
+          <label for="gift-quantity">Menge</label>
+          <input
+            id="gift-quantity"
+            type="number"
+            min="1"
+            max="99"
+            [value]="draft.quantity"
+            (input)="patchGift({ quantity: +value($event) })"
+          />
+          <div class="actions">
+            <button
+              type="submit"
+              [disabled]="busy() || !draft.name.trim() || !(draft.quantity >= 1 && draft.quantity <= 99)"
+            >
+              Gegenstand speichern
+            </button>
+            <button type="button" (click)="giftDraft.set(null)">Abbrechen</button>
+          </div>
+        </form>
+      } @else {
+        <div class="actions">
+          <button type="button" (click)="newGift()" [disabled]="busy()">Neuer Gegenstand</button>
+        </div>
+      }
+    }
+  }
+</div>

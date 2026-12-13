@@ -37,6 +37,7 @@
                       [activePlayer]="activePlayer()"
                       (playerSelected)="selectPlayer($event)"
                       (playerNeeded)="needPlayer()"
+                      (npcSelected)="npcKey.set($event)"
                     />
                   }
                 } @else {
@@ -165,6 +166,12 @@
       }
 
       <app-table-dice [roll]="dice()" />
+      @if (room(); as tableRoom) {
+        @if (npcKey(); as key) {
+          <app-npc-card [roomCode]="tableRoom.code" [npcKey]="key" [table]="true" (closed)="npcKey.set(null)" />
+        }
+        <app-npc-announcement [roomCode]="tableRoom.code" mode="table" />
+      }
     </div>
   }
   @default {

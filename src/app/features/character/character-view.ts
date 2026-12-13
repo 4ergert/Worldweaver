@@ -24,6 +24,7 @@ import { CharacterNotesView } from './notes/character-notes';
 import { DiceRoller } from './dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
 import { WorldDisplay } from '../world-display/world-display';
+import { NpcAnnouncementView } from '../npc/npc-announcement';
 import { WorldService } from '../../core/world/world.service';
 import { ResourceBar } from './resource-bar/resource-bar';
 import { ProfileAvatar } from './profile-avatar/profile-avatar';
@@ -58,6 +59,7 @@ type PlayerTab = (typeof PLAYER_TABS)[number]['id'];
     DiceRoller,
     QuestJournalView,
     WorldDisplay,
+    NpcAnnouncementView,
     ResourceBar,
     ProfileAvatar,
   ],

@@ -81,6 +81,7 @@
             [map]="detailMap"
             [framed]="true"
             [place]="place"
+            (npcSelected)="npcKey.set($event)"
           >
             <ng-container *ngTemplateOutlet="mapToggle" />
           </app-token-map>
@@ -140,6 +141,7 @@
             [roomId]="currentWorld.roomId"
             [userId]="currentUserId()"
             [map]="detailMap"
+            (npcSelected)="npcKey.set($event)"
           />
         }
       } @else {
@@ -167,6 +169,14 @@
             </li>
           }
         </ol>
+      }
+    }
+    @if (room(); as activeRoom) {
+      @if (npcKey(); as key) {
+        <app-npc-card [roomCode]="activeRoom.code" [npcKey]="key" (closed)="npcKey.set(null)" />
+      }
+      @if (!roomCode()) {
+        <app-npc-announcement [roomCode]="activeRoom.code" [mode]="activeRoom.role === 'dm' ? 'dm' : 'player'" />
       }
     }
   }

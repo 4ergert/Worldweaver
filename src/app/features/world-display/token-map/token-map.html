@@ -80,15 +80,17 @@
         class="token"
         type="button"
         [class.movable]="canMove(token)"
+        [class.selectable]="canSelect(token)"
         [class.active]="table() && token.kind === 'player' && token.id === activePlayer()"
-        [disabled]="!canMove(token) && !table()"
+        [disabled]="!canMove(token) && !canSelect(token)"
         [style.left.%]="position(token).x"
         [style.top.%]="position(token).y"
         [style.--token-color]="color(token)"
         [attr.aria-label]="
           token.name +
           (token.kind === 'npc' ? ' – NSC' : ' – Figur') +
-          (canMove(token) ? ' bewegen mit den Pfeiltasten' : '')
+          (canMove(token) ? ' bewegen mit den Pfeiltasten' : '') +
+          (token.kind === 'npc' && canSelect(token) ? ', antippen zum Ansprechen' : '')
         "
         [attr.title]="token.name"
         (pointerdown)="startDrag($event, token)"

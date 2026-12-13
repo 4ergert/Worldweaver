@@ -54,10 +54,19 @@
     <h3>Hinweis auf dem Tablet</h3>
     <label>
       Text (höchstens 300 Zeichen)
-      <textarea #hint maxlength="300" rows="3" [value]="current.hint ?? ''"></textarea>
+      <textarea
+        maxlength="300"
+        rows="3"
+        [value]="draft() ?? current.hint ?? ''"
+        (input)="draft.set($any($event.target).value)"
+      ></textarea>
     </label>
     <div class="actions">
-      <button type="button" (click)="setHint(hint.value)" [disabled]="busy() || !hint.value.trim()">
+      <button
+        type="button"
+        (click)="setHint(draft() ?? current.hint ?? '')"
+        [disabled]="busy() || !(draft() ?? current.hint ?? '').trim()"
+      >
         Hinweis anzeigen
       </button>
       @if (current.hint) {

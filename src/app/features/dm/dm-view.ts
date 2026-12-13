@@ -17,12 +17,13 @@ import { WorldEditor } from './world-editor/world-editor';
 import { CampaignView } from './campaign/campaign-view';
 import { DmCharacters } from './characters/dm-characters';
 import { DmTable } from './table/dm-table';
+import { NpcManager } from './npc/npc-manager';
 import { DiceRoller } from '../character/dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
 
 @Component({
   selector: 'app-dm-view',
-  imports: [ReactiveFormsModule, WorldEditor, CampaignView, DmCharacters, DmTable, DiceRoller, QuestJournalView],
+  imports: [ReactiveFormsModule, WorldEditor, CampaignView, DmCharacters, DmTable, NpcManager, DiceRoller, QuestJournalView],
   templateUrl: './dm-view.html',
   styleUrl: './dm-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

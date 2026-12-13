@@ -93,6 +93,8 @@ export class TokenMapView implements OnDestroy {
   readonly activePlayer = input<string | null>(null);
   readonly playerSelected = output<string>();
   readonly playerNeeded = output<void>();
+  /** Ein NSC wurde angetippt (Spieler und Tisch; die Spielleitung bewegt NSC stattdessen). */
+  readonly npcSelected = output<string>();
 
   private readonly service = inject(MapTokensService);
   private readonly tableService = inject(TableService);
@@ -278,8 +280,16 @@ export class TokenMapView implements OnDestroy {
     return this.room().role === 'dm' || (token.kind === 'player' && token.id === this.userId());
   }
 
+  protected canSelect(token: DisplayToken): boolean {
+    return token.kind === 'npc' ? this.room().role !== 'dm' : this.table();
+  }
+
   protected selectToken(token: DisplayToken): void {
-    if (this.table() && token.kind === 'player') this.playerSelected.emit(token.id);
+    if (token.kind === 'npc') {
+      if (this.room().role !== 'dm') this.npcSelected.emit(token.id);
+    } else if (this.table()) {
+      this.playerSelected.emit(token.id);
+    }
   }
 
   protected async collectMushroom(id: GlowMushroomId): Promise<void> {

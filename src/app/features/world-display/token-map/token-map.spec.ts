@@ -134,8 +134,11 @@ describe('Figuren auf der Karte', () => {
     });
     expect(fixture.nativeElement.querySelector('.mushroom-cover').style.backgroundImage)
       .toContain('maps/gluehpilze-2-5d.png');
-    expect(fixture.nativeElement.querySelector('.token[title="Großes Schattenwesen"]').disabled)
-      .toBe(true);
+    expect(
+      fixture.nativeElement
+        .querySelector('.token[title="Großes Schattenwesen"]')
+        .classList.contains('movable'),
+    ).toBe(false);
     expect(mushrooms.load).toHaveBeenCalledWith(room.code, false);
     mushrooms.load.mockResolvedValue([
       { id: 1, visible: true, collected: true },
@@ -185,6 +188,29 @@ describe('Figuren auf der Karte', () => {
     );
   });
 
+  it('meldet das Antippen eines NSC nur Spielern, nicht der Spielleitung', async () => {
+    npcs.load.mockResolvedValue([{ key: 'mara', name: 'Mara', visible: true, x: 76, y: 51 }]);
+    const selected: string[] = [];
+    const playerFixture = create();
+    playerFixture.componentInstance.npcSelected.subscribe((key: string) => selected.push(key));
+    await vi.waitFor(() => {
+      playerFixture.detectChanges();
+      expect(playerFixture.nativeElement.querySelectorAll('.token')).toHaveLength(3);
+    });
+    (playerFixture.nativeElement.querySelectorAll('.token')[2] as HTMLButtonElement).click();
+    expect(selected).toEqual(['mara']);
+    playerFixture.destroy();
+
+    const dmFixture = create('dm');
+    dmFixture.componentInstance.npcSelected.subscribe((key: string) => selected.push(key));
+    await vi.waitFor(() => {
+      dmFixture.detectChanges();
+      expect(dmFixture.nativeElement.querySelectorAll('.token')).toHaveLength(3);
+    });
+    (dmFixture.nativeElement.querySelectorAll('.token')[2] as HTMLButtonElement).click();
+    expect(selected).toEqual(['mara']);
+  });
+
   it('zeigt sichtbare NSC und erlaubt nur der Spielleitung, sie zu bewegen', async () => {
     npcs.load.mockResolvedValue([{ key: 'mara', name: 'Mara', visible: true, x: 76, y: 51 }]);
     const playerFixture = create();
@@ -196,7 +222,8 @@ describe('Figuren auf der Karte', () => {
       '.token',
     )[2] as HTMLButtonElement;
     expect(playerNpc.textContent).toContain('Mara');
-    expect(playerNpc.disabled).toBe(true);
+    expect(playerNpc.classList.contains('movable')).toBe(false);
+    expect(playerNpc.disabled).toBe(false);
     playerNpc.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(npcs.move).not.toHaveBeenCalled();
     expect(npcs.load).toHaveBeenCalledWith('room-1', 'tavern', true);
@@ -279,7 +306,7 @@ describe('Figuren auf der Karte', () => {
       expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).not.toBeNull();
     });
     const leniToken = fixture.nativeElement.querySelector('.token[title="Leni"]') as HTMLButtonElement;
-    expect(leniToken.disabled).toBe(true);
+    expect(leniToken.classList.contains('movable')).toBe(false);
     fixture.componentRef.setInput('room', { code: room.code, role: 'dm', name: room.name });
     fixture.detectChanges();
     leniToken.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -324,8 +351,7 @@ describe('Figuren auf der Karte', () => {
       expect(fixture.nativeElement.querySelector('.token[title="Baba Jaga"]')).not.toBeNull();
     });
     const npc = fixture.nativeElement.querySelectorAll('.token')[2] as HTMLButtonElement;
-    expect(npc.disabled).toBe(true);
-    npc.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(npc.classList.contains('movable')).toBe(false);(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(npcs.move).not.toHaveBeenCalled();
     fixture.componentRef.setInput('room', { code: room.code, role: 'dm', name: room.name });
     fixture.detectChanges();
@@ -372,7 +398,7 @@ describe('Figuren auf der Karte', () => {
     expect(shadow.querySelector('.token-icon')?.textContent).toContain('S2');
     fixture.componentRef.setInput('room', room);
     fixture.detectChanges();
-    expect(shadow.disabled).toBe(true);
+    expect(shadow.classList.contains('movable')).toBe(false);
     shadow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(npcs.move).not.toHaveBeenCalled();
     fixture.componentRef.setInput('room', { code: room.code, role: 'dm', name: room.name });

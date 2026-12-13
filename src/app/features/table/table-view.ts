@@ -24,6 +24,8 @@ import { TableNotice, TableNotices } from './table-notices';
 import { CampaignFinaleView } from '../world-display/campaign-finale/campaign-finale';
 import { ForestForkView } from '../world-display/forest-fork/forest-fork';
 import { ForestMap } from '../world-display/forest-map/forest-map';
+import { NpcAnnouncementView } from '../npc/npc-announcement';
+import { NpcCard } from '../npc/npc-card';
 import { OwlBridgeView } from '../world-display/owl-bridge/owl-bridge';
 import { TokenMapView } from '../world-display/token-map/token-map';
 
@@ -48,6 +50,8 @@ const tabs: readonly { id: Tab; label: string }[] = [
     CampaignFinaleView,
     ForestForkView,
     ForestMap,
+    NpcAnnouncementView,
+    NpcCard,
     OwlBridgeView,
     QuestJournalView,
     TableDice,
@@ -57,6 +61,10 @@ const tabs: readonly { id: Tab; label: string }[] = [
   templateUrl: './table-view.html',
   styleUrl: './table-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:visibilitychange)': 'recover()',
+    '(window:online)': 'recover()',
+  },
 })
 export class TableView implements OnDestroy {
   protected readonly tabs = tabs;
@@ -71,6 +79,7 @@ export class TableView implements OnDestroy {
   protected readonly connection = signal<ParticipantConnection>('connecting');
   protected readonly mapView = signal<'region' | 'detail'>('region');
   protected readonly activePlayer = signal<string | null>(null);
+  protected readonly npcKey = signal<string | null>(null);
   protected readonly toast = signal('');
   protected readonly dice = signal<DiceRoll | null | undefined>(undefined);
   protected readonly dismissed = signal<ReadonlySet<string>>(new Set());
@@ -219,6 +228,12 @@ export class TableView implements OnDestroy {
     if (session) void this.connect(session);
   }
 
+  // Nach Standby oder Netzwechsel baut der Tisch die Verbindung selbst wieder auf
+  protected recover(): void {
+    if (document.visibilityState === 'visible' && this.phase() === 'ready' && this.connection() !== 'connected')
+      this.reconnect();
+  }
+
   private stopWatching(): void {
     this.version++;
     this.request++;
@@ -236,6 +251,10 @@ export class TableView implements OnDestroy {
       ]);
       if (this.destroyed || version !== this.version || request !== this.request) return;
       this.tableState.set(state);
+      // Wird ein Hinweis ausgeblendet, darf derselbe Text später wieder erscheinen
+      if (!state.hint) {
+        this.dismissed.update((set) => new Set([...set].filter((key) => !key.startsWith('hint:'))));
+      }
       this.applyWorld(world);
     } catch (error) {
       if (this.destroyed || version !== this.version || request !== this.request) return;

@@ -21,10 +21,21 @@ import { CampaignFinaleView } from './campaign-finale/campaign-finale';
 import { ForestMap } from './forest-map/forest-map';
 import { MapFrame } from './map-frame/map-frame';
 import { DiceRoller } from '../character/dice/dice-roller';
+import { NpcAnnouncementView } from '../npc/npc-announcement';
+import { NpcCard } from '../npc/npc-card';
 
 @Component({
   selector: 'app-world-display',
-  imports: [TokenMapView, CampaignFinaleView, DiceRoller, ForestMap, MapFrame, NgTemplateOutlet],
+  imports: [
+    TokenMapView,
+    CampaignFinaleView,
+    DiceRoller,
+    ForestMap,
+    MapFrame,
+    NgTemplateOutlet,
+    NpcAnnouncementView,
+    NpcCard,
+  ],
   templateUrl: './world-display.html',
   styleUrl: './world-display.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +63,7 @@ export class WorldDisplay implements OnDestroy {
   protected readonly selectionError = signal('');
   protected readonly worldConnection = signal<ParticipantConnection>('connecting');
   protected readonly mapView = signal<'region' | 'detail'>('region');
+  protected readonly npcKey = signal<string | null>(null);
   protected readonly waypoints = forestWaypointList;
 
   protected currentUserId(): string {
@@ -111,6 +123,7 @@ export class WorldDisplay implements OnDestroy {
     this.stopMembership = undefined;
     this.clearWorld();
     this.room.set(null);
+    this.npcKey.set(null);
   }
 
   private async loadGroups(userId: string | undefined, authError: string): Promise<void> {

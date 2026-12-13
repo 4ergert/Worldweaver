@@ -33,6 +33,8 @@ export class DmTable implements OnDestroy {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly copied = signal(false);
+  // Entwurf im Textfeld; null zeigt den aktuell auf dem Tablet sichtbaren Hinweis
+  protected readonly draft = signal<string | null>(null);
   protected readonly connection = signal<ParticipantConnection>('connecting');
   private readonly table = inject(TableService);
   private readonly worlds = inject(WorldService);
@@ -106,8 +108,10 @@ export class DmTable implements OnDestroy {
     await this.run(async () => {
       const created = await this.table.createToken(this.roomCode());
       const link = tableLink(created.token);
-      const { toDataURL } = await import('qrcode');
-      const image = await toDataURL(link, { margin: 2, width: 360, errorCorrectionLevel: 'M' });
+      // Das CommonJS-Paket liefert seine Funktionen im gebündelten Build unter "default"
+      const module = await import('qrcode');
+      const qr = module.default;
+      const image = await qr.toDataURL(link, { margin: 2, width: 360, errorCorrectionLevel: 'M' });
       this.code.set({ link, image, expiresAt: created.expiresAt });
       this.copied.set(false);
     }, 'Der QR-Code konnte nicht erstellt werden. Bitte versuche es erneut.');
@@ -149,6 +153,7 @@ export class DmTable implements OnDestroy {
   protected async setHint(text: string): Promise<void> {
     await this.run(async () => {
       await this.table.setHint(this.roomCode(), text);
+      this.draft.set(null);
       await this.refresh(this.roomCode(), this.version);
     }, 'Der Hinweis konnte nicht gespeichert werden. Bitte versuche es erneut.');
   }
