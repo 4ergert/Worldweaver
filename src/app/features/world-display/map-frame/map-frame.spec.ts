@@ -21,12 +21,12 @@ describe('Kartenrahmen', () => {
     });
   });
 
-  it('legt den Rahmen über die Karte und zeigt den Ort als Plakette', () => {
+  it('füllt die Fläche ohne Rahmen und zeigt den Ort als Plakette', () => {
     const fixture = TestBed.createComponent(MapFrame);
     fixture.componentRef.setInput('place', 'Weggabelung');
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('.frame')).not.toBeNull();
+    expect(element.querySelector('.frame')).toBeNull();
     expect(element.querySelector('.place')?.textContent).toContain('Weggabelung');
     expect(element.querySelector('.viewport')?.getAttribute('role')).toBe('region');
     fixture.componentRef.setInput('place', '');

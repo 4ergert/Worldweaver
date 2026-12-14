@@ -374,6 +374,8 @@ export class TokenMapView implements OnDestroy {
     event.preventDefault();
     element.setPointerCapture(event.pointerId);
     this.drag = { pointerId: event.pointerId, token };
+    // Am Tisch bleibt die zuletzt bewegte Figur die gewählte
+    if (this.table() && token.kind === 'player') this.playerSelected.emit(token.id);
     this.preview.set({ kind: token.kind, id: token.id, x: token.x, y: token.y });
   }
 

@@ -4,8 +4,8 @@
 
 .embedded {
   margin-top: 0;
-  // Die Karte nimmt die Bildschirmhöhe ein, abzüglich Tab-Leiste, Umschalter und Abständen
-  --map-height: max(20rem, calc(100dvh - 9.4rem - env(safe-area-inset-bottom)));
+  // Die Karte nimmt den ganzen Bildschirm bis zur Navigationsleiste ein
+  --map-height: calc(100dvh - var(--nav-height, calc(4.9rem + env(safe-area-inset-bottom))));
 }
 
 // Im Rahmen füllt die Waldkarte die ganze Fläche; Marker und Nebel liegen in Prozent darauf
@@ -16,7 +16,7 @@
 
 .toast {
   position: fixed;
-  bottom: calc(6rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-height, 4.9rem) + 4rem);
   left: 50%;
   z-index: 20;
   max-width: calc(100% - 2rem);
@@ -29,6 +29,23 @@
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+// Der Umschalter schwebt über der Karte, knapp über der Navigationsleiste
+.embedded .map-toggle {
+  position: fixed;
+  bottom: calc(var(--nav-height, 4.9rem) + 0.6rem);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+
+  .segments {
+    pointer-events: auto;
+  }
 }
 
 .map-toggle {

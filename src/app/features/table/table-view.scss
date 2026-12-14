@@ -261,7 +261,7 @@ button {
 
 .toast {
   position: absolute;
-  bottom: 1.2rem;
+  bottom: 50%;
   left: 50%;
   z-index: 6;
   max-width: 80%;
@@ -269,7 +269,7 @@ button {
   padding: 0.7rem 1.4rem;
   border: 1px solid #d3b47f;
   border-radius: 2rem;
-  background: #101315f2;
+  background: #101315ec;
   transform: translateX(-50%);
 }
 

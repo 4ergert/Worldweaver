@@ -1,4 +1,5 @@
 :host {
+  --nav-height: calc(4.9rem + env(safe-area-inset-bottom));
   display: block;
   background-image: url(/img/dark-forest.png);
   background-size: cover;
@@ -43,10 +44,13 @@ h2 {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
-// Die Karte soll den Platz bekommen: kaum Rand, keine Überschrift
+// Die Karte füllt den Bereich bis zur Navigationsleiste
 .tab-content.map-tab {
-  gap: 0;
-  padding: 0.5rem 0.5rem calc(5.5rem + env(safe-area-inset-bottom));
+  max-width: none;
+  height: calc(100dvh - var(--nav-height));
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .panel {
@@ -61,14 +65,9 @@ h2 {
   margin: 0.25rem 0;
 }
 
-.group-name,
 .placeholder-notice {
   margin: 0;
   color: #c9bba8;
-}
-
-.attributes-panel .attributes {
-  gap: 0;
 }
 
 .header-panel {
@@ -240,15 +239,14 @@ select {
   left: 0;
   z-index: 10;
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0;
+  box-sizing: border-box;
+  height: var(--nav-height);
   overflow-x: auto;
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid #49433a;
   background: #101315;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
 
 .tab-bar::-webkit-scrollbar {

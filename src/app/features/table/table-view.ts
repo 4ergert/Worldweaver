@@ -325,7 +325,7 @@ export class TableView implements OnDestroy {
   }
 
   protected selectPlayer(id: string): void {
-    this.activePlayer.update((current) => (current === id ? null : id));
+    this.activePlayer.set(id);
   }
 
   protected needPlayer(): void {

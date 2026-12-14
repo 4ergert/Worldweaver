@@ -22,9 +22,8 @@ export function scrollTarget(
 }
 
 /**
- * Zeigt eine 3:2-Karte hinter einem Schieferrahmen. Der Rahmen liegt über der Karte,
- * sein Fenster ist transparent. Die Karte füllt den Ausschnitt und lässt sich per Wischen
- * verschieben; zu Beginn ist sie auf den Fokuspunkt zentriert.
+ * Zeigt eine 3:2-Karte, die den Platz bis zur Navigationsleiste ausfüllt. Sie lässt sich
+ * per Wischen verschieben; zu Beginn ist sie auf den Fokuspunkt zentriert.
  */
 @Component({
   selector: 'app-map-frame',

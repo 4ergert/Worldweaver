@@ -574,6 +574,24 @@ describe('Figuren auf der Karte', () => {
     expect(service.load).toHaveBeenCalledWith('room-1', map);
   });
 
+  it('wählt am Tisch die bewegte Figur aus, ohne die Auswahl beim Loslassen zu entfernen', async () => {
+    const fixture = create();
+    fixture.componentRef.setInput('table', true);
+    fixture.detectChanges();
+    const selected: string[] = [];
+    fixture.componentInstance.playerSelected.subscribe((id: string) => selected.push(id));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.token')).toHaveLength(2);
+    });
+    const button = fixture.nativeElement.querySelectorAll('.token')[1] as HTMLButtonElement;
+    button.setPointerCapture = vi.fn();
+    const down = new MouseEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, button: 0 });
+    Object.defineProperties(down, { pointerId: { value: 1 }, isPrimary: { value: true } });
+    button.dispatchEvent(down);
+    expect(selected).toEqual(['user-2']);
+  });
+
   it('speichert eine gezogene Figur innerhalb der Kartengrenzen', async () => {
     const fixture = create();
     await vi.waitFor(() => {
