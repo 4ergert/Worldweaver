@@ -270,15 +270,12 @@
     }
   </div>
 
-  <nav class="tab-bar" role="tablist" aria-label="Spielerbereiche" (wheel)="scrollTabsWithWheel($event)">
-    @for (item of tabs; track item.id) {
-    <button type="button" role="tab" class="tab" [id]="'tab-' + item.id" [attr.aria-selected]="tab() === item.id"
-      [class.active]="tab() === item.id" (click)="selectTab(item.id, $event)">
-      <img class="tab-icon" [src]="'img/nav/' + item.id + '.png'" alt="" width="32" height="32" />
-      <span class="tab-label">{{ item.label }}</span>
-    </button>
-    }
-  </nav>
+  <app-tab-bar
+    label="Spielerbereiche"
+    [tabs]="tabs"
+    [active]="tab()"
+    (selected)="selectTab($event)"
+  />
   <app-npc-announcement [roomCode]="currentRoom.code" />
 </div>
 }

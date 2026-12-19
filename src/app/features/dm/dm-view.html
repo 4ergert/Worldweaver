@@ -1,6 +1,18 @@
-<section>
-  <p class="eyebrow">Handy · DM</p>
-  <h1>Spielleitung</h1>
+<div class="dm-app">
+  <header class="dm-header">
+    <div class="dm-header-text">
+      <h1>Spielleitung</h1>
+      <p>
+        @if (room(); as currentRoom) {
+          {{ currentRoom.name }} · {{ currentRoom.code }}
+        } @else {
+          Noch keine Gruppe ausgewählt
+        }
+      </p>
+    </div>
+  </header>
+  <div class="dm-content" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+  <div [hidden]="tab() !== 'menu'">
   <div class="card">
     <h2>Deine Gruppen</h2>
     @if (!busy() && groups().length) {
@@ -137,19 +149,71 @@
       <p class="error" role="alert">{{ error() }}</p>
     }
   </div>
+  <div class="card">
+    <h2>Konto</h2>
+    <a class="button-link" routerLink="/start">Zur Startübersicht</a>
+    <a class="button-link" routerLink="/karte">Weltkarte</a>
+    @if (auth.user(); as user) {
+      @if (!user.is_anonymous) {
+        <p>Angemeldet als {{ user.email }}</p>
+        <button type="button" (click)="signOut()">Abmelden</button>
+      }
+    }
+    @if (signOutError()) {
+      <p class="error" role="alert">{{ signOutError() }}</p>
+    }
+    @if (fullscreen.supported) {
+      <button type="button" (click)="fullscreen.toggle()">
+        {{ fullscreen.active() ? 'Vollbild beenden' : 'Vollbild' }}
+      </button>
+    }
+  </div>
+  </div>
   @if (room(); as currentRoom) {
-    <div class="card">
-      <app-quest-journal [roomCode]="currentRoom.code" mode="dm" />
+    <div [hidden]="tab() !== 'campaign'">
+      <app-campaign-view [roomCode]="currentRoom.code" />
     </div>
-    <div class="card">
-      <h2>Würfel</h2>
-      <app-dice-roller [roomCode]="currentRoom.code" mode="view" />
+    <div [hidden]="tab() !== 'npc'">
+      <app-npc-manager [roomCode]="currentRoom.code" />
     </div>
-    <app-dm-characters [roomCode]="currentRoom.code" />
-    <app-dm-table [roomCode]="currentRoom.code" />
-    <app-npc-manager [roomCode]="currentRoom.code" />
-    <app-scene-editor [roomCode]="currentRoom.code" />
-    <app-campaign-view [roomCode]="currentRoom.code" />
-    <app-world-editor [roomCode]="currentRoom.code" />
+    <div [hidden]="tab() !== 'zones'">
+      <app-scene-editor [roomCode]="currentRoom.code" />
+    </div>
+    <div [hidden]="tab() !== 'table'">
+      <app-dm-table [roomCode]="currentRoom.code" />
+    </div>
+    <div [hidden]="tab() !== 'characters'">
+      <app-dm-characters [roomCode]="currentRoom.code" />
+    </div>
+    <div [hidden]="tab() !== 'quests'">
+      <div class="card">
+        <app-quest-journal [roomCode]="currentRoom.code" mode="dm" />
+      </div>
+    </div>
+    <div [hidden]="tab() !== 'dice'">
+      <div class="card">
+        <h2>Würfel</h2>
+        <app-dice-roller [roomCode]="currentRoom.code" mode="view" />
+      </div>
+    </div>
+    <div [hidden]="tab() !== 'world' && tab() !== 'ai'">
+      <app-world-editor
+        [roomCode]="currentRoom.code"
+        [section]="tab() === 'ai' ? 'ai' : 'world'"
+        (adopted)="tab.set('world')"
+      />
+    </div>
+  } @else if (tab() !== 'menu') {
+    <div class="card">
+      <p>Wähle im Menü eine Gruppe aus oder erstelle eine neue.</p>
+      <button type="button" (click)="tab.set('menu')">Zum Menü</button>
+    </div>
   }
-</section>
+  </div>
+  <app-tab-bar
+    label="Bereiche der Spielleitung"
+    [tabs]="tabs"
+    [active]="tab()"
+    (selected)="selectTab($event)"
+  />
+</div>

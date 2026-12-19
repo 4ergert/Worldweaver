@@ -1,0 +1,16 @@
+<nav class="bar" role="tablist" [attr.aria-label]="label()" (wheel)="scrollWithWheel($event)">
+  @for (item of tabs(); track item.id) {
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [id]="'tab-' + item.id"
+      [attr.aria-selected]="active() === item.id"
+      [class.active]="active() === item.id"
+      (click)="select(item.id, $event)"
+    >
+      <img class="icon" [src]="'img/nav/' + item.icon + '.png'" alt="" width="32" height="32" />
+      <span class="label">{{ item.label }}</span>
+    </button>
+  }
+</nav>

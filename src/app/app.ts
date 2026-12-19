@@ -12,7 +12,7 @@ import { AuthService } from './core/auth/auth.service';
 
 function ownsNavigation(url: string): boolean {
   const path = url.split(/[?#]/)[0];
-  return path === '/charakter' || path === '/tisch';
+  return path === '/charakter' || path === '/tisch' || path === '/spielleitung';
 }
 
 @Component({

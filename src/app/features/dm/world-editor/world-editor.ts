@@ -5,6 +5,7 @@ import {
   inject,
   input,
   OnDestroy,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -21,6 +22,10 @@ import { WorldService } from '../../../core/world/world.service';
 })
 export class WorldEditor implements OnDestroy {
   readonly roomCode = input.required<string>();
+  /** Zeigt nur die Welt-Karte, nur die KI-Karte oder beide. */
+  readonly section = input<'all' | 'world' | 'ai'>('all');
+  /** Ein Vorschlag wurde in die Weltbeschreibung übernommen. */
+  readonly adopted = output<void>();
   private readonly worlds = inject(WorldService);
   private readonly coDm = inject(CoDmService);
   private version = 0;
@@ -150,6 +155,7 @@ export class WorldEditor implements OnDestroy {
     this.hasProposal.set(false);
     this.proposalError.set('');
     this.message.set('Der Vorschlag wurde eingefügt. Speichere die Welt, um ihn zu übernehmen.');
+    this.adopted.emit();
   }
 
   protected async save(): Promise<void> {

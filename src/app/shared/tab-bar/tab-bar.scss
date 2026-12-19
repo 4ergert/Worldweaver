@@ -1,0 +1,71 @@
+:host {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: block;
+}
+
+// Die globale Regel "nav { flex-wrap: wrap }" darf die Tabs nicht umbrechen
+.bar {
+  display: flex;
+  flex-wrap: nowrap;
+  // Zentriert, solange alles passt; läuft sie über, beginnt sie links und wischt
+  justify-content: safe center;
+  gap: 0;
+  box-sizing: border-box;
+  height: var(--nav-height);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  border-top: 1px solid #49433a;
+  background: #101315;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 5rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-top: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #c9bba8;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  scroll-snap-align: center;
+}
+
+.tab.active {
+  border-top-color: #d3b47f;
+  color: #ffe0aa;
+}
+
+.icon {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  opacity: 0.6;
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
+}
+
+.tab.active .icon {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #5fd8c8);
+}

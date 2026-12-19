@@ -25,6 +25,7 @@ import { DiceRoller } from './dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
 import { WorldDisplay } from '../world-display/world-display';
 import { NpcAnnouncementView } from '../npc/npc-announcement';
+import { TabBar, TabItem } from '../../shared/tab-bar/tab-bar';
 import { WorldService } from '../../core/world/world.service';
 import { ResourceBar } from './resource-bar/resource-bar';
 import { ProfileAvatar } from './profile-avatar/profile-avatar';
@@ -36,16 +37,16 @@ function statControl(min = 0): FormControl<number | null> {
 }
 
 const PLAYER_TABS = [
-  { id: 'character', label: 'Charakter' },
-  { id: 'inventory', label: 'Inventar' },
-  { id: 'dice', label: 'Würfeln' },
-  { id: 'map', label: 'Karte' },
-  { id: 'quests', label: 'Questlog' },
-  { id: 'combat', label: 'Kampf' },
-  { id: 'skills', label: 'Fähigkeiten' },
-  { id: 'notes', label: 'Notizen' },
-  { id: 'menu', label: 'Menü' },
-] as const;
+  { id: 'character', label: 'Charakter', icon: 'character' },
+  { id: 'inventory', label: 'Inventar', icon: 'inventory' },
+  { id: 'dice', label: 'Würfeln', icon: 'dice' },
+  { id: 'map', label: 'Karte', icon: 'map' },
+  { id: 'quests', label: 'Questlog', icon: 'quests' },
+  { id: 'combat', label: 'Kampf', icon: 'combat' },
+  { id: 'skills', label: 'Fähigkeiten', icon: 'skills' },
+  { id: 'notes', label: 'Notizen', icon: 'notes' },
+  { id: 'menu', label: 'Menü', icon: 'menu' },
+] as const satisfies readonly TabItem[];
 type PlayerTab = (typeof PLAYER_TABS)[number]['id'];
 
 @Component({
@@ -62,6 +63,7 @@ type PlayerTab = (typeof PLAYER_TABS)[number]['id'];
     NpcAnnouncementView,
     ResourceBar,
     ProfileAvatar,
+    TabBar,
   ],
   templateUrl: './character-view.html',
   styleUrl: './character-view.scss',
@@ -187,20 +189,9 @@ export class CharacterView implements OnInit, OnDestroy {
     }
   }
 
-  protected selectTab(id: PlayerTab, event: Event): void {
-    this.tab.set(id);
-    (event.currentTarget as HTMLElement | null)?.scrollIntoView?.({
-      behavior: 'smooth',
-      block: 'nearest',
-      inline: 'center',
-    });
-  }
-
-  protected scrollTabsWithWheel(event: WheelEvent): void {
-    const bar = event.currentTarget as HTMLElement;
-    if (event.deltaX !== 0 || bar.scrollWidth <= bar.clientWidth) return;
-    event.preventDefault();
-    bar.scrollLeft += event.deltaY;
+  protected selectTab(id: string): void {
+    const tab = PLAYER_TABS.find((item) => item.id === id);
+    if (tab) this.tab.set(tab.id);
   }
 
   protected async signOut(): Promise<void> {

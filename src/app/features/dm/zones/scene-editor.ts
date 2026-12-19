@@ -1,10 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   OnDestroy,
   signal,
@@ -35,6 +37,8 @@ const MAP_LIST: readonly { id: TokenMap; label: string }[] = [
   { id: 'glow_mushrooms', label: 'Glühpilzlichtung' },
 ];
 const MIN_SIZE = 2;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 4;
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
@@ -50,6 +54,10 @@ function clamp(value: number, min: number, max: number): number {
   templateUrl: './scene-editor.html',
   styleUrl: './scene-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'exitMapFullscreen()',
+    '(document:fullscreenchange)': 'syncNativeFullscreen()',
+  },
 })
 export class SceneEditor implements OnDestroy {
   readonly roomCode = input.required<string>();
@@ -62,6 +70,12 @@ export class SceneEditor implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly notice = signal('');
+  /** Die Karte füllt den ganzen Bildschirm, um Zonen genau zu ziehen. */
+  protected readonly mapFullscreen = signal(false);
+  /** Im Vollbild: Wischen verschiebt die Karte, statt Zonen zu zeichnen. */
+  protected readonly panMode = signal(false);
+  protected readonly zoom = signal(MIN_ZOOM);
+  protected readonly panning = computed(() => this.mapFullscreen() && this.panMode());
   protected readonly image = computed(() => mapImages[this.map()]);
   protected readonly flags = computed<WorldFlag[]>(() => this.data()?.flags ?? []);
   protected readonly zones = computed(() => {
@@ -72,10 +86,14 @@ export class SceneEditor implements OnDestroy {
     return draft && draft.id === null ? [...saved, draft] : saved;
   });
   private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
+  private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
+  private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
+  private readonly injector = inject(Injector);
   private readonly service = inject(SceneZonesService);
   private version = 0;
   private drag?: Drag;
   private noticeTimer?: ReturnType<typeof setTimeout>;
+  private nativeFullscreen = false;
 
   constructor() {
     effect(() => {
@@ -132,7 +150,7 @@ export class SceneEditor implements OnDestroy {
   }
 
   protected startCreate(event: PointerEvent): void {
-    if (this.busy() || !event.isPrimary || event.button !== 0) return;
+    if (this.busy() || this.panning() || !event.isPrimary || event.button !== 0) return;
     const point = this.point(event);
     if (!point) return;
     event.preventDefault();
@@ -150,7 +168,7 @@ export class SceneEditor implements OnDestroy {
   }
 
   protected startEdit(event: PointerEvent, zone: SceneZone, kind: Handle): void {
-    if (this.busy() || !event.isPrimary || event.button !== 0) return;
+    if (this.busy() || this.panning() || !event.isPrimary || event.button !== 0) return;
     const point = this.point(event);
     if (!point) return;
     event.preventDefault();
@@ -325,8 +343,83 @@ export class SceneEditor implements OnDestroy {
     }
   }
 
+  protected async enterMapFullscreen(): Promise<void> {
+    if (this.mapFullscreen()) return;
+    this.panMode.set(false);
+    this.zoom.set(MIN_ZOOM);
+    this.mapFullscreen.set(true);
+    // Die Karte füllt die ganze Höhe; sie beginnt in der Mitte, denn im Hochformat ist sie breiter als der Bildschirm
+    afterNextRender(() => this.centerViewport(), { injector: this.injector });
+    const stage = this.stage()?.nativeElement;
+    if (!stage || typeof stage.requestFullscreen !== 'function') return;
+    try {
+      await stage.requestFullscreen({ navigationUI: 'hide' });
+      this.nativeFullscreen = true;
+    } catch (error) {
+      // Ohne Browser-Vollbild füllt die Karte den Bildschirm trotzdem
+      console.warn('Browser-Vollbild nicht möglich, die Karte füllt den Bildschirm:', error);
+    }
+  }
+
+  private centerViewport(): void {
+    const view = this.viewport()?.nativeElement;
+    if (!view) return;
+    view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+    view.scrollTop = (view.scrollHeight - view.clientHeight) / 2;
+  }
+
+  protected setPanMode(pan: boolean): void {
+    this.panMode.set(pan);
+    this.drag = undefined;
+  }
+
+  // Zoom um die Bildschirmmitte: die Karte wächst um den Punkt, der gerade in der Mitte liegt
+  protected zoomBy(factor: number): void {
+    const view = this.viewport()?.nativeElement;
+    if (!view) return;
+    const next = clamp(this.zoom() * factor, MIN_ZOOM, MAX_ZOOM);
+    if (next === this.zoom()) return;
+    const fx = (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth;
+    const fy = (view.scrollTop + view.clientHeight / 2) / view.scrollHeight;
+    this.zoom.set(next);
+    view.style.setProperty('--zoom', String(next));
+    view.scrollLeft = fx * view.scrollWidth - view.clientWidth / 2;
+    view.scrollTop = fy * view.scrollHeight - view.clientHeight / 2;
+  }
+
+  protected exitMapFullscreen(): void {
+    if (!this.mapFullscreen()) return;
+    this.mapFullscreen.set(false);
+    this.panMode.set(false);
+    this.zoom.set(MIN_ZOOM);
+    this.viewport()?.nativeElement.style.removeProperty('--zoom');
+    this.drag = undefined;
+    if (this.nativeFullscreen) {
+      this.nativeFullscreen = false;
+      if (document.fullscreenElement === this.stage()?.nativeElement) {
+        void document.exitFullscreen().catch((error) =>
+          console.warn('Vollbild konnte nicht beendet werden:', error),
+        );
+      }
+    }
+  }
+
+  // Beendet der Browser das Vollbild selbst (z. B. mit Esc), folgt die Ansicht
+  protected syncNativeFullscreen(): void {
+    if (this.nativeFullscreen && document.fullscreenElement !== this.stage()?.nativeElement) {
+      this.nativeFullscreen = false;
+      this.mapFullscreen.set(false);
+      this.panMode.set(false);
+      this.zoom.set(MIN_ZOOM);
+      this.drag = undefined;
+    }
+  }
+
   ngOnDestroy(): void {
     this.version++;
     clearTimeout(this.noticeTimer);
+    if (this.nativeFullscreen && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
   }
 }

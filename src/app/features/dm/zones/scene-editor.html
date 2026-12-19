@@ -18,41 +18,77 @@
     }
   </select>
 
-  <div
-    class="surface"
-    #surface
-    (pointerdown)="startCreate($event)"
-    (pointermove)="dragTo($event)"
-    (pointerup)="endDrag($event)"
-    (pointercancel)="cancelDrag($event)"
-  >
-    <img [src]="image().src" [alt]="image().alt" draggable="false" />
-    @for (zone of zones(); track zone.id ?? 'new') {
+  <div class="stage" #stage [class.full]="mapFullscreen()">
+    @if (mapFullscreen()) {
+      <div class="bar">
+        <span class="bar-title">{{ image().caption }}</span>
+        <span class="bar-hint">
+          {{ panMode() ? 'Wischen verschiebt die Karte' : 'Ziehen: neue Zone · Rechteck: verschieben · Ecke: Größe' }}
+        </span>
+        <div class="tools" role="group" aria-label="Werkzeug">
+          <button
+            type="button"
+            [attr.aria-pressed]="!panMode()"
+            (click)="setPanMode(false)"
+          >
+            Zeichnen
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="panMode()"
+            (click)="setPanMode(true)"
+          >
+            Verschieben
+          </button>
+        </div>
+        <div class="tools" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Verkleinern" [disabled]="zoom() <= 1" (click)="zoomBy(1 / 1.5)">−</button>
+          <button type="button" aria-label="Vergrößern" [disabled]="zoom() >= 4" (click)="zoomBy(1.5)">+</button>
+        </div>
+        <button type="button" class="exit" (click)="exitMapFullscreen()">Beenden</button>
+      </div>
+    }
+    <div class="viewport" #viewport [class.pan]="panning()">
       <div
-        class="zone"
-        [class.selected]="zone.id === draft()?.id"
-        [class.inactive]="!zone.active"
-        [style.left.%]="zone.x"
-        [style.top.%]="zone.y"
-        [style.width.%]="zone.w"
-        [style.height.%]="zone.h"
-        (pointerdown)="startEdit($event, zone, 'move')"
+        class="surface"
+        #surface
+        (pointerdown)="startCreate($event)"
         (pointermove)="dragTo($event)"
         (pointerup)="endDrag($event)"
         (pointercancel)="cancelDrag($event)"
       >
-        <span class="label">{{ zone.name }}</span>
-        @if (zone.id === draft()?.id) {
-          <span
-            class="handle"
-            (pointerdown)="startEdit($event, zone, 'resize')"
+        <img [src]="image().src" [alt]="image().alt" draggable="false" />
+        @for (zone of zones(); track zone.id ?? 'new') {
+          <div
+            class="zone"
+            [class.selected]="zone.id === draft()?.id"
+            [class.inactive]="!zone.active"
+            [style.left.%]="zone.x"
+            [style.top.%]="zone.y"
+            [style.width.%]="zone.w"
+            [style.height.%]="zone.h"
+            (pointerdown)="startEdit($event, zone, 'move')"
             (pointermove)="dragTo($event)"
             (pointerup)="endDrag($event)"
             (pointercancel)="cancelDrag($event)"
-          ></span>
+          >
+            <span class="label">{{ zone.name }}</span>
+            @if (zone.id === draft()?.id) {
+              <span
+                class="handle"
+                (pointerdown)="startEdit($event, zone, 'resize')"
+                (pointermove)="dragTo($event)"
+                (pointerup)="endDrag($event)"
+                (pointercancel)="cancelDrag($event)"
+              ></span>
+            }
+          </div>
         }
       </div>
-    }
+    </div>
+  </div>
+  <div class="actions">
+    <button type="button" (click)="enterMapFullscreen()">Karte im Vollbild bearbeiten</button>
   </div>
   <p class="hint">Neue Zone: auf der leeren Karte ziehen. Verschieben: Rechteck ziehen. Größe: Ecke unten rechts ziehen.</p>
 

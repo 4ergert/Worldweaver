@@ -122,6 +122,37 @@ describe('Weltbearbeitung', () => {
     );
   });
 
+  it('zeigt je nach Bereich nur die Welt- oder die KI-Karte und meldet die Übernahme', async () => {
+    coDm.suggest.mockResolvedValue('Eine geheimnisvolle Szene.');
+    const fixture = TestBed.createComponent(WorldEditor);
+    fixture.componentRef.setInput('roomCode', 'A1B2C3D4E5');
+    fixture.componentRef.setInput('section', 'ai');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const cards = () => [...element.querySelectorAll<HTMLElement>('.card')];
+    expect(cards().map((card) => card.hidden)).toEqual([true, false]);
+    fixture.componentRef.setInput('section', 'world');
+    fixture.detectChanges();
+    expect(cards().map((card) => card.hidden)).toEqual([false, true]);
+
+    fixture.componentRef.setInput('section', 'ai');
+    fixture.detectChanges();
+    const adopted = vi.fn();
+    fixture.componentInstance.adopted.subscribe(adopted);
+    enterLocalKey(element);
+    const idea = element.querySelector<HTMLTextAreaElement>('#proposal-idea');
+    if (!idea) throw new Error('KI-Formular fehlt');
+    idea.value = 'Ein alter Turm';
+    idea.dispatchEvent(new Event('input'));
+    idea.closest('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.proposal button')?.click();
+    expect(adopted).toHaveBeenCalledTimes(1);
+  });
+
   it('verwirft einen verspäteten Vorschlag beim Gruppenwechsel', async () => {
     let resolveProposal: ((value: string) => void) | undefined;
     coDm.suggest.mockReturnValue(

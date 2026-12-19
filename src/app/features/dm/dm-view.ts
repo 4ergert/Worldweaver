@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { GameRoom, GameRoomService } from '../../core/rooms/game-room.service';
 import {
   Participant,
@@ -21,10 +22,39 @@ import { NpcManager } from './npc/npc-manager';
 import { SceneEditor } from './zones/scene-editor';
 import { DiceRoller } from '../character/dice/dice-roller';
 import { QuestJournalView } from '../quests/quest-journal';
+import { AuthService } from '../../core/auth/auth.service';
+import { FullscreenService } from '../../core/fullscreen.service';
+import { TabBar, TabItem } from '../../shared/tab-bar/tab-bar';
+
+const DM_TABS = [
+  { id: 'campaign', label: 'Kampagne', icon: 'combat' },
+  { id: 'npc', label: 'NSC', icon: 'notes' },
+  { id: 'zones', label: 'Zonen', icon: 'skills' },
+  { id: 'table', label: 'Tisch', icon: 'inventory' },
+  { id: 'characters', label: 'Charaktere', icon: 'character' },
+  { id: 'quests', label: 'Questlog', icon: 'quests' },
+  { id: 'dice', label: 'Würfel', icon: 'dice' },
+  { id: 'world', label: 'Welt', icon: 'map' },
+  { id: 'ai', label: 'KI-Co', icon: 'skills' },
+  { id: 'menu', label: 'Menü', icon: 'menu' },
+] as const satisfies readonly TabItem[];
+type DmTab = (typeof DM_TABS)[number]['id'];
 
 @Component({
   selector: 'app-dm-view',
-  imports: [ReactiveFormsModule, WorldEditor, CampaignView, DmCharacters, DmTable, NpcManager, SceneEditor, DiceRoller, QuestJournalView],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TabBar,
+    WorldEditor,
+    CampaignView,
+    DmCharacters,
+    DmTable,
+    NpcManager,
+    SceneEditor,
+    DiceRoller,
+    QuestJournalView,
+  ],
   templateUrl: './dm-view.html',
   styleUrl: './dm-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +62,12 @@ import { QuestJournalView } from '../quests/quest-journal';
 export class DmView implements OnInit, OnDestroy {
   private readonly rooms = inject(GameRoomService);
   private readonly participantsService = inject(ParticipantsService);
+  protected readonly auth = inject(AuthService);
+  protected readonly fullscreen = inject(FullscreenService);
+  protected readonly tabs = DM_TABS;
+  // Ohne Gruppe beginnt die Spielleitung im Menü, wo sie eine Gruppe wählt oder erstellt
+  protected readonly tab = signal<DmTab>('menu');
+  protected readonly signOutError = signal('');
   private stopWatching?: () => void;
   private stopPresence?: () => void;
   private destroyed = false;
@@ -63,8 +99,10 @@ export class DmView implements OnInit, OnDestroy {
       if (this.destroyed) return;
       this.groups.set(groups);
       const room = this.rooms.selectedRoom('dm', groups);
-      if (room) this.openRoom(room);
-      else this.creating.set(true);
+      if (room) {
+        this.openRoom(room);
+        this.tab.set('campaign');
+      } else this.creating.set(true);
     } catch (error) {
       console.error('Spielraum konnte nicht geladen werden:', error);
       this.restoreFailed.set(true);
@@ -96,6 +134,21 @@ export class DmView implements OnInit, OnDestroy {
       );
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected selectTab(id: string): void {
+    const tab = DM_TABS.find((item) => item.id === id);
+    if (tab) this.tab.set(tab.id);
+  }
+
+  protected async signOut(): Promise<void> {
+    this.signOutError.set('');
+    try {
+      await this.auth.signOut();
+    } catch (error) {
+      console.error('Abmeldung fehlgeschlagen:', error);
+      this.signOutError.set('Die Abmeldung ist fehlgeschlagen. Bitte versuche es erneut.');
     }
   }
 

@@ -1,4 +1,4 @@
-<div class="card">
+<div class="card" [hidden]="section() === 'ai'">
   <h2>Welt der Gruppe</h2>
   @if (loading()) {
     <p role="status">Welt wird geladen …</p>
@@ -34,7 +34,7 @@
   }
 </div>
 @if (loaded()) {
-  <div class="card">
+  <div class="card" [hidden]="section() === 'world'">
     <h2>KI-Co-Spielleitung</h2>
     <p>
       Erstelle einen unverbindlichen Vorschlag für eine Szene oder einen NSC. Nur angemeldete

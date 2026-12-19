@@ -1,5 +1,4 @@
 :host {
-  --nav-height: calc(4.9rem + env(safe-area-inset-bottom));
   display: block;
   background-image: url(/img/dark-forest.png);
   background-size: cover;
@@ -11,7 +10,6 @@
 h1,
 h2,
 dt,
-.tab-label,
 button {
   font-family: var(--font-display);
 }
@@ -230,64 +228,6 @@ select {
 
 .error {
   color: #ffd2be;
-}
-
-.tab-bar {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 10;
-  display: flex;
-  box-sizing: border-box;
-  height: var(--nav-height);
-  overflow-x: auto;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid #49433a;
-  background: #101315;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.tab-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.tab {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  min-width: 5rem;
-  padding: 0.6rem 0.75rem;
-  border: 0;
-  border-top: 3px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: #c9bba8;
-  font-size: 0.75rem;
-  scroll-snap-align: center;
-}
-
-.tab.active {
-  border-top-color: #d3b47f;
-  color: #ffe0aa;
-}
-
-.tab-icon {
-  width: 2rem;
-  height: 2rem;
-  object-fit: contain;
-  opacity: 0.6;
-  transition:
-    opacity 0.2s,
-    filter 0.2s;
-}
-
-.tab.active .tab-icon {
-  opacity: 1;
-  filter: drop-shadow(0 0 6px #5fd8c8);
 }
 
 app-dice-roller {

@@ -62,7 +62,7 @@ describe('Ansichten', () => {
     await harness.navigateByUrl('/charakter', CharacterView);
     await vi.waitFor(() => {
       harness.detectChanges();
-      expect(harness.routeNativeElement?.querySelector('.tab-bar')).not.toBeNull();
+      expect(harness.routeNativeElement?.querySelector('app-tab-bar .bar')).not.toBeNull();
     });
     return harness;
   }

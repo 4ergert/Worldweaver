@@ -36,6 +36,107 @@ textarea {
   }
 }
 
+// Vollbild: die Karte füllt den Bildschirm unter einer festen Leiste. Sie deckt mindestens die ganze
+// Fläche ab (im Hochformat ist sie breiter als der Bildschirm und lässt sich verschieben und zoomen).
+.stage.full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #05080a;
+
+  .viewport {
+    position: absolute;
+    inset: calc(3rem + env(safe-area-inset-top)) 0 0;
+    overflow: auto;
+    container-type: size;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .surface {
+    width: calc(max(100cqw, 150cqh) * var(--zoom, 1));
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .viewport.pan .surface {
+    cursor: grab;
+    touch-action: pan-x pan-y;
+  }
+
+  .viewport.pan .zone {
+    cursor: grab;
+    pointer-events: none;
+  }
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.25rem 0.5rem;
+  padding-top: calc(0.25rem + env(safe-area-inset-top));
+  border-bottom: 1px solid #49433a;
+  background: #101315f2;
+
+  button {
+    min-height: 2.3rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.78rem;
+  }
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.bar-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  color: #ffe0aa;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: #aebdb4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Der Beenden-Button bleibt immer sichtbar; auf schmalen Bildschirmen weichen Titel und Hinweis
+.exit {
+  flex: none;
+  margin-left: auto;
+}
+
+@media (max-width: 48rem) {
+  .bar-hint,
+  .bar-title {
+    display: none;
+  }
+}
+
 .zone {
   position: absolute;
   box-sizing: border-box;
