@@ -9,11 +9,20 @@
 
 select,
 input[type='text'],
+input[type='password'],
 input[type='number'],
 textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
+}
+
+.ai {
+  margin: 0.75rem 0;
+
+  summary {
+    cursor: pointer;
+  }
 }
 
 .surface {

@@ -1,11 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { parseZoneProposal, parseZoneRequest, type ZoneRequest } from './zone-proposal.mts';
 
 type Kind = 'scene' | 'npc';
 
 export interface LocalDependencies {
   reserve(token: string, roomCode: string): Promise<'ok' | 'denied' | 'limit'>;
   generate(kind: Kind, prompt: string): Promise<string>;
+  /** Liefert die rohe Modellantwort; der Handler prüft sie. */
+  generateZone(request: ZoneRequest): Promise<string>;
 }
 
 export function createHandler(
@@ -47,10 +50,11 @@ export function createHandler(
       reply(res, 200, { proof });
       return;
     }
-    if (req.method !== 'POST' || req.url !== '/co-dm') {
+    if (req.method !== 'POST' || (req.url !== '/co-dm' && req.url !== '/scene-zone')) {
       reply(res, 404, { error: 'not_found' });
       return;
     }
+    const zoneRoute = req.url === '/scene-zone';
     const key = req.headers['x-worldweaver-key'];
     const received = Buffer.from(typeof key === 'string' ? key : '');
     const expected = Buffer.from(secret);
@@ -92,14 +96,34 @@ export function createHandler(
         body === null ||
         !('roomCode' in body) ||
         typeof body.roomCode !== 'string' ||
-        !/^[0-9A-F]{10}$/.test(body.roomCode) ||
-        !('kind' in body) ||
-        (body.kind !== 'scene' && body.kind !== 'npc') ||
-        !('prompt' in body) ||
-        typeof body.prompt !== 'string' ||
-        !body.prompt.trim() ||
-        body.prompt.length > 1000
+        !/^[0-9A-F]{10}$/.test(body.roomCode)
       ) {
+        reply(res, 400, { error: 'invalid_request' });
+        return;
+      }
+      let action: (() => Promise<object>) | null = null;
+      if (zoneRoute) {
+        const request = parseZoneRequest(body);
+        if (request) {
+          action = async () => ({ zone: parseZoneProposal(await deps.generateZone(request)) });
+        }
+      } else if (
+        'kind' in body &&
+        (body.kind === 'scene' || body.kind === 'npc') &&
+        'prompt' in body &&
+        typeof body.prompt === 'string' &&
+        body.prompt.trim() &&
+        body.prompt.length <= 1000
+      ) {
+        const { kind } = body;
+        const prompt = body.prompt.trim();
+        action = async () => {
+          const proposal = (await deps.generate(kind, prompt)).trim();
+          if (!proposal || proposal.length > 2000) throw new Error('Invalid model response');
+          return { proposal };
+        };
+      }
+      if (!action) {
         reply(res, 400, { error: 'invalid_request' });
         return;
       }
@@ -112,9 +136,7 @@ export function createHandler(
         reply(res, 429, { error: 'daily_limit' });
         return;
       }
-      const proposal = (await deps.generate(body.kind, body.prompt.trim())).trim();
-      if (!proposal || proposal.length > 2000) throw new Error('Invalid model response');
-      reply(res, 200, { proposal });
+      reply(res, 200, await action());
     } catch (error) {
       const detail =
         error instanceof Error && /^Supabase request failed \(\d{3}\)$/.test(error.message)

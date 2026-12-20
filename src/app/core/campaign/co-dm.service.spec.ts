@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CoDmService } from './co-dm.service';
+import { CoDmService, parseZoneSuggestion } from './co-dm.service';
 import { SupabaseService } from '../auth/supabase.service';
 
 describe('CoDmService', () => {
@@ -49,6 +49,55 @@ describe('CoDmService', () => {
       kind: 'npc',
       prompt: 'Ein Händler',
     });
+  });
+
+  it('übermittelt für die KI-Zone Karte, Wunsch und bestehende Zonen an den lokalen Dienst', async () => {
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ proof })))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            zone: {
+              name: 'Truhe',
+              x: 30,
+              y: 40,
+              w: 10,
+              h: 8,
+              radius: 12,
+              requiresItem: '',
+              requiresFlag: '',
+              setsFlag: 'chest_opened',
+              successText: 'Die Truhe springt auf.',
+              missingText: '',
+              farText: '',
+              doneText: '',
+            },
+          }),
+        ),
+      );
+    const zone = { name: 'Kamin', x: 64, y: 21, w: 9, h: 12 };
+    const saved = { ...zone, radius: 12 };
+    const result = await TestBed.inject(CoDmService).suggestZone(
+      'A1B2C3D4E5',
+      'tavern',
+      'Ein Rätsel',
+      [saved],
+      'local-key',
+    );
+    expect(result.setsFlag).toBe('chest_opened');
+    expect(fetchMock.mock.calls[1][0]).toBe('http://127.0.0.1:4380/scene-zone');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      roomCode: 'A1B2C3D4E5',
+      map: 'tavern',
+      idea: 'Ein Rätsel',
+      zones: [zone],
+    });
+  });
+
+  it('lehnt eine ungültige KI-Zone ab', () => {
+    expect(() => parseZoneSuggestion({ zone: { name: 'A', x: 120 } })).toThrow('ungültige Zone');
+    expect(() => parseZoneSuggestion({})).toThrow('ungültige Zone');
   });
 
   it('sendet keine Sitzung an einen Dienst mit falschem Zugangsschlüssel', async () => {

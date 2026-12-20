@@ -12,11 +12,47 @@
     <p role="status">{{ notice() }}</p>
   }
   <label for="zone-map">Karte</label>
-  <select id="zone-map" (change)="selectMap(text($event))" [disabled]="busy()">
+  <select id="zone-map" (change)="selectMap(text($event))" [disabled]="busy() || generating()">
     @for (item of maps; track item.id) {
       <option [value]="item.id" [selected]="item.id === map()">{{ item.label }}</option>
     }
   </select>
+
+  <details class="ai">
+    <summary>KI-Modus: Zone automatisch vorschlagen</summary>
+    <p>
+      Die KI sieht sich die gewählte Karte an, sucht ein Objekt zum Interagieren und legt dafür eine
+      Zone mit Texten als Entwurf an. Du prüfst sie, passt sie an und speicherst sie selbst. Dazu
+      sendet der lokale Dienst das Kartenbild, die Namen und Lage der bestehenden Zonen und deinen
+      Wunsch an GitHub Copilot (Start mit <code>npm run ai:local</code>).
+    </p>
+    <form (submit)="suggestZone(); $event.preventDefault()">
+      <label for="zone-ai-key">Lokaler Zugangsschlüssel aus dem Terminal</label>
+      <input
+        id="zone-ai-key"
+        type="password"
+        autocomplete="off"
+        [value]="aiKey()"
+        [readOnly]="generating()"
+        (input)="aiKey.set(text($event))"
+      />
+      <label for="zone-ai-idea">Wunsch (optional, z. B. „etwas mit einem Rätsel“)</label>
+      <input
+        id="zone-ai-idea"
+        type="text"
+        maxlength="500"
+        [value]="aiIdea()"
+        [readOnly]="generating()"
+        (input)="aiIdea.set(text($event))"
+      />
+      <button type="submit" [disabled]="generating() || busy() || loading()">
+        {{ generating() ? 'Karte wird analysiert …' : 'Zone mit KI vorschlagen' }}
+      </button>
+    </form>
+    @if (aiError()) {
+      <p class="error" role="alert">{{ aiError() }}</p>
+    }
+  </details>
 
   <div class="stage" #stage [class.full]="mapFullscreen()">
     @if (mapFullscreen()) {

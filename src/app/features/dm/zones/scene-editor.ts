@@ -13,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { CoDmAccessError, CoDmService } from '../../../core/campaign/co-dm.service';
 import { SceneEditorData, SceneZone, SceneZonesService, WorldFlag } from '../../../core/scene/scene-zones.service';
 import { TokenMap } from '../../../core/world/map-tokens.service';
 import { mapImages } from '../../world-display/token-map/token-map';
@@ -70,6 +71,10 @@ export class SceneEditor implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly notice = signal('');
+  protected readonly aiKey = signal('');
+  protected readonly aiIdea = signal('');
+  protected readonly generating = signal(false);
+  protected readonly aiError = signal('');
   /** Die Karte füllt den ganzen Bildschirm, um Zonen genau zu ziehen. */
   protected readonly mapFullscreen = signal(false);
   /** Im Vollbild: Wischen verschiebt die Karte, statt Zonen zu zeichnen. */
@@ -90,6 +95,7 @@ export class SceneEditor implements OnDestroy {
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private readonly injector = inject(Injector);
   private readonly service = inject(SceneZonesService);
+  private readonly coDm = inject(CoDmService);
   private version = 0;
   private drag?: Drag;
   private noticeTimer?: ReturnType<typeof setTimeout>;
@@ -129,7 +135,8 @@ export class SceneEditor implements OnDestroy {
 
   protected selectMap(value: string): void {
     const next = MAP_LIST.find((item) => item.id === value);
-    if (!next || next.id === this.map()) return;
+    if (!next || next.id === this.map() || this.generating()) return;
+    this.aiError.set('');
     this.draft.set(null);
     this.data.set(null);
     this.loading.set(true);
@@ -340,6 +347,44 @@ export class SceneEditor implements OnDestroy {
       this.error.set(failure);
     } finally {
       if (version === this.version) this.busy.set(false);
+    }
+  }
+
+  /** Die KI sieht sich die Karte an und legt eine neue Zone als Entwurf an; gespeichert wird erst nach der Prüfung. */
+  protected async suggestZone(): Promise<void> {
+    if (this.generating() || this.busy() || this.loading()) return;
+    const key = this.aiKey().trim();
+    if (!key) {
+      this.aiError.set('Bitte gib den lokalen Zugangsschlüssel aus dem Terminal ein.');
+      return;
+    }
+    const version = this.version;
+    const map = this.map();
+    this.generating.set(true);
+    this.aiError.set('');
+    try {
+      const suggestion = await this.coDm.suggestZone(
+        this.roomCode(),
+        map,
+        this.aiIdea().trim(),
+        this.data()?.zones ?? [],
+        key,
+      );
+      if (version !== this.version) return;
+      this.draft.set({ ...this.blank(suggestion.x, suggestion.y), ...suggestion });
+      this.notice.set('KI-Vorschlag als Entwurf angelegt: prüfen, anpassen und speichern.');
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = setTimeout(() => this.notice.set(''), 6000);
+    } catch (error) {
+      if (version !== this.version) return;
+      console.error('KI-Zone konnte nicht erstellt werden:', error);
+      this.aiError.set(
+        error instanceof CoDmAccessError
+          ? error.message
+          : 'Die KI-Zone konnte nicht erstellt werden. Bitte versuche es später erneut.',
+      );
+    } finally {
+      this.generating.set(false);
     }
   }
 

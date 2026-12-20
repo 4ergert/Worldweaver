@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { CoDmService } from '../../../core/campaign/co-dm.service';
 import { SceneZonesService } from '../../../core/scene/scene-zones.service';
 import { SceneEditor } from './scene-editor';
 
 describe('Szenen-Editor Vollbild', () => {
   const service = { load: vi.fn() };
+  const coDm = { suggestZone: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -14,7 +16,10 @@ describe('Szenen-Editor Vollbild', () => {
     });
     TestBed.configureTestingModule({
       imports: [SceneEditor],
-      providers: [{ provide: SceneZonesService, useValue: service }],
+      providers: [
+        { provide: SceneZonesService, useValue: service },
+        { provide: CoDmService, useValue: coDm },
+      ],
     });
   });
 
@@ -87,5 +92,44 @@ describe('Szenen-Editor Vollbild', () => {
     bar('Zeichnen')?.click();
     fixture.detectChanges();
     expect(viewport?.classList.contains('pan')).toBe(false);
+  });
+
+  it('legt den KI-Vorschlag als ungespeicherten Entwurf an', async () => {
+    coDm.suggestZone.mockResolvedValue({
+      name: 'Truhe',
+      x: 30,
+      y: 40,
+      w: 10,
+      h: 8,
+      radius: 12,
+      requiresItem: '',
+      requiresFlag: '',
+      setsFlag: 'chest_opened',
+      successText: 'Die Truhe springt auf.',
+      missingText: '',
+      farText: '',
+      doneText: '',
+    });
+    const fixture = await create();
+    const element = fixture.nativeElement as HTMLElement;
+    const submit = () => {
+      element.querySelector<HTMLFormElement>('.ai form')?.dispatchEvent(new Event('submit'));
+      return fixture.whenStable().then(() => fixture.detectChanges());
+    };
+
+    await submit();
+    expect(element.querySelector('.ai .error')?.textContent).toContain('Zugangsschlüssel');
+    expect(coDm.suggestZone).not.toHaveBeenCalled();
+
+    const key = element.querySelector<HTMLInputElement>('#zone-ai-key');
+    if (!key) throw new Error('Schlüsselfeld fehlt');
+    key.value = 'local-key';
+    key.dispatchEvent(new Event('input'));
+    await submit();
+
+    expect(coDm.suggestZone).toHaveBeenCalledWith('ABCDEF0123', 'tavern', '', [], 'local-key');
+    expect(element.querySelector<HTMLInputElement>('#zone-name')?.value).toBe('Truhe');
+    expect(element.querySelector('.zone .label')?.textContent).toBe('Truhe');
+    expect(element.querySelector('.editor h3')?.textContent).toBe('Neue Zone');
   });
 });
