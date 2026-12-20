@@ -70,13 +70,13 @@
     font-size: 0.8rem;
     font-weight: 500;
     letter-spacing: 0.06em;
-    color: #aebdb4;
+    color: var(--button-text);
   }
 
   button[aria-pressed='true'] {
     background: #1d2a2c;
     box-shadow: inset 0 -2px 0 #b9c7bf;
-    color: #fff3d2;
+    color: var(--button-text);
   }
 }
 

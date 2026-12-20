@@ -44,7 +44,7 @@
   border-top: 3px solid transparent;
   border-radius: 0;
   background: transparent;
-  color: #c9bba8;
+  color: var(--button-text);
   font-family: var(--font-display);
   font-size: 0.75rem;
   scroll-snap-align: center;
@@ -52,7 +52,7 @@
 
 .tab.active {
   border-top-color: #d3b47f;
-  color: #ffe0aa;
+  color: var(--button-text);
 }
 
 .icon {

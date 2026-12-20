@@ -88,7 +88,7 @@ h2 {
   font-size: clamp(1.25rem, 6vw, 1.9rem);
   line-height: 1.15;
   letter-spacing: 0.03em;
-  color: #ece4cf;
+  color: var(--heading-color);
   text-shadow:
     0 1px 2px #000,
     0 0 8px #000a;
@@ -152,7 +152,7 @@ h2 {
     font-size: 0.8rem;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #aebdb4;
+    color: var(--heading-color);
     text-shadow: 0 1px 2px #000;
   }
 }

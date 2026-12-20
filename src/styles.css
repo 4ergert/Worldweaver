@@ -6,6 +6,10 @@
 :root {
   --font-display: 'Cinzel', Georgia, serif;
   --font-body: 'Alegreya', Georgia, serif;
+  /* Gemeinsame Textfarbe aller Buttons */
+  --button-text: #fad087;
+  /* Gemeinsame Farbe aller Überschriften (h1, h2) */
+  --heading-color: #fad087;
   /* Höhe der unteren Navigationsleiste, die Karte und Tabs füllen den Rest */
   --nav-height: calc(4.9rem + env(safe-area-inset-bottom));
 }
@@ -31,7 +35,7 @@ button {
   border: 1px solid #e9c68a;
   border-radius: .4rem;
   background: #494036;
-  color: #ffe0aa;
+  color: var(--button-text);
   font: inherit;
   cursor: pointer;
 }
@@ -97,12 +101,14 @@ section {
 
 h1 {
   margin: .25rem 0;
+  color: var(--heading-color);
   font-size: clamp(2rem, 5vw, 3rem);
   line-height: 1.15;
 }
 
 h2 {
   margin-top: 0;
+  color: var(--heading-color);
   font-size: 1.25rem;
 }
 

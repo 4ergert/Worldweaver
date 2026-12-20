@@ -143,7 +143,7 @@ button {
   border: 1px solid #756044;
   border-radius: 0.5rem;
   background: #0b1113e6;
-  color: #ece4cf;
+  color: var(--button-text);
   font-size: 1.05rem;
   cursor: pointer;
 }
@@ -156,7 +156,7 @@ button {
 .chip[aria-pressed='true'] {
   background: #1d2a2c;
   box-shadow: inset 0 -3px 0 #d3b47f;
-  color: #fff3d2;
+  color: var(--button-text);
 }
 
 .round {
@@ -189,7 +189,7 @@ button {
     border: 1px solid #756044;
     border-radius: 0.5rem;
     background: #1d2a2c;
-    color: #ece4cf;
+    color: var(--button-text);
     font-size: 1.1rem;
     cursor: pointer;
   }
@@ -220,14 +220,14 @@ button {
   border-top: 3px solid transparent;
   border-radius: 0;
   background: transparent;
-  color: #c9bba8;
+  color: var(--button-text);
   font-size: 0.9rem;
   cursor: pointer;
 }
 
 .tab.active {
   border-top-color: #d3b47f;
-  color: #ffe0aa;
+  color: var(--button-text);
 }
 
 .tab-icon {

@@ -48,7 +48,7 @@ button {
 h2 {
   margin: 0 2.5rem 0.15rem 0;
   font-size: 1.5rem;
-  color: #ffe0aa;
+  color: var(--heading-color);
 }
 
 h3 {
@@ -92,7 +92,7 @@ li button {
   border: 1px solid #49433a;
   border-radius: 0.5rem;
   background: #1d2a2c;
-  color: #ece4cf;
+  color: var(--button-text);
   font-size: 1rem;
   text-align: left;
   cursor: pointer;
@@ -112,7 +112,7 @@ li button:disabled {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #c9bba8;
+  color: var(--button-text);
   font-size: 1.8rem;
   cursor: pointer;
 }

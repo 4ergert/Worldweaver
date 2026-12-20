@@ -55,11 +55,11 @@ button {
 h2 {
   margin: 0 0 0.4rem;
   font-size: 1.35rem;
-  color: #ffe0aa;
+  color: var(--heading-color);
 }
 
 .gift h2 {
-  color: #c9f0bf;
+  color: var(--heading-color);
 }
 
 p {
@@ -94,7 +94,7 @@ button {
   border: 1px solid #756044;
   border-radius: 0.5rem;
   background: #1d2a2c;
-  color: #ece4cf;
+  color: var(--button-text);
   font-size: 0.95rem;
   cursor: pointer;
 }
